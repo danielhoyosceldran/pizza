@@ -19,6 +19,8 @@ const HERO = [shot([0, 0.09, 1.2], [0, 0.035, 0], 85, [0, -0.1]), shot([0, 0.16,
 const HERO_TALL = [shot([0, 0.09, 1.2], [0, 0.035, 0], 85, [0, 0.1]), shot([0, 0.16, 0.7], [0, 0.05, 0], 50, [0, 0.1])] as const;
 const MIX = shot([0, 0.62, 0.06], [0, 0.08, 0], 36, [0.36, 0]);
 const MIX_TALL = shot([0, 0.62, 0.06], [0, 0.08, 0], 34, [0, 0.42]);
+/** Tall screens are narrow: wide enough for the ingredients to spin in frame, then closes on the dough. */
+const MIX_TALL_OPEN = shot([0, 0.62, 0.06], [0, 0.08, 0], 23, [0, 0.42]);
 const REST = shot([0, 0.17, 1.1], [0, 0.03, 0], 118, [0.42, -0.2]);
 const REST_TALL = shot([0, 0.17, 1.1], [0, 0.03, 0], 104, [0, 0.36]);
 const COLD = shot([0, 0.28, 1.15], [0, 0.03, 0], 108, [0.42, -0.12]);
@@ -34,7 +36,9 @@ export function framing(progress: number, act: DoughAct, { portrait }: Viewport,
   const pick = (a: Shot, b: Shot): Shot => (portrait ? b : a);
   switch (act) {
     case 'hero': return between(portrait ? HERO_TALL[0] : HERO[0], portrait ? HERO_TALL[1] : HERO[1], ramp(0.2, 1, progress));
-    case 'mix': return between(pick(MIX, MIX_TALL), pick(REST, REST_TALL), ramp(0.6, 0.95, progress));
+    case 'mix':
+      if (portrait && progress < 0.5) return between(MIX_TALL_OPEN, MIX_TALL, ramp(0.3, 0.49, progress));
+      return between(pick(MIX, MIX_TALL), pick(REST, REST_TALL), ramp(0.6, 0.95, progress));
     case 'rest': return between(pick(REST, REST_TALL), pick(REST, REST_TALL), 0);
     case 'cold': return between(foldShot(1, portrait, lifts), pick(COLD, COLD_TALL), ramp(0, 0.15, progress));
     case 'divide': return between(pick(COLD, COLD_TALL), pick(DIVIDE, DIVIDE_TALL), ramp(0, 0.35, progress));

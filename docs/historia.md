@@ -60,7 +60,7 @@ Medidas de la masa, para que el volumen cuadre a la vista (ancho × alto): fin d
 - **Móvil:** tres líneas apiladas (PIZZA / NAPOLITANA / CASOLANA); la masa se apoya en la primera y la presión se reparte hacia abajo.
 
 ### Ingredientes · 2 altos · calma
-- **Se ve:** dos sacos de papel de harina, abiertos, con su montón; agua, aceite, sal, azúcar y una miga de levadura, **a escala real entre ellos**: 230 g de harina frente a 0,5 g de levadura. Esa desproporción es la escena.
+- **Se ve:** dos sacos de papel de harina, abiertos, con su montón; agua en un vaso bajo de vidrio, aceite, sal, azúcar y una miga de levadura, **a escala real entre ellos**: 230 g de harina frente a 0,5 g de levadura. Esa desproporción es la escena.
 - **Metáfora:** el reparto antes de la función.
 - **Scroll:** cada materia se posa y su fila de texto se asienta con ella. Al final todo empieza a girar.
 - **Tipografía:** la cantidad pesa lo que pesa: 330 g ancho y negro, 0,5 g estrecho y fino. Mínimo 24 px.
@@ -126,23 +126,23 @@ Medidas de la masa, para que el volumen cuadre a la vista (ancho × alto): fin d
 ### 8 · Estirado · 2,5 altos · ESPECTACULAR
 - **Se ve:** nube de sémola; la bola se abre en disco desde el centro y el aire huye al borde. Luego caen tomate, sal y aceite.
 - **Metáfora:** la entrega.
-- **Scroll:** 0–0,15 cae sobre sémola. 0,15–0,55 seis presiones planas de dentro afuera, huella ancha, nunca de punta, borde intacto. 0,55–0,65 salta la sémola sobrante y entra la pala. 0,65–1 tomate en espiral, sal, aceite.
+- **Scroll:** 0–0,15 cae sobre sémola. 0,15–0,55 seis presiones planas de dentro afuera, huella ancha, nunca de punta, borde intacto. 0,55–0,65 salta la sémola sobrante. 0,65–1 tomate en espiral, sal, aceite.
 - **Cámara:** (0; 0,2; 0,9) → (0; 0,9; 0,3), 50 mm. **Luz:** `ambient` con el fuego asomando detrás.
-- **Letra:** el título se aplana y ensancha con el disco. **Transición:** la pala avanza hacia la luz naranja.
+- **Letra:** el título se aplana y ensancha con el disco. **Transición:** la bandeja entra bajo el disco y la luz se vuelve naranja.
 - **Móvil:** disco cenital de borde a borde en la mitad superior.
 
 ### 9 · Primera cocción · 1,5 altos
-- **Se ve:** a ras de bandeja, el borde sube, blanco.
+- **Se ve:** desde la boca del horno, el borde sube, blanco; se ve también el tomate.
 - **Metáfora:** aguantar la respiración.
-- **Scroll:** el borde pasa de 0,012 a 0,035 m, con ampollas; el tomate pierde brillo. **Sin color**, porque la receta lo dice.
-- **Cámara:** (0; 0,05; 0,5), 85 mm, rasante. **Luz:** `fire`, resistencia arriba. **Transición:** la bandeja sale medio cuerpo.
+- **Scroll:** el borde pasa de 0,0165 a 0,035 m, con ampollas; el tomate pierde brillo. **Sin color**, porque la receta lo dice.
+- **Cámara:** la de `oven/camera.ts`, unos 15–20° de picado: a ras de bandeja solo se veía el borde. **Luz:** `fire`, resistencia arriba. **Transición:** la bandeja sale medio cuerpo.
 - **Móvil:** solo medio borde, enorme, entra por la derecha.
 
 ### 10 · Segunda cocción · 2,5 altos · ESPECTACULAR
 - **Se ve:** caen albahaca, mozzarella, pepperoni y parmesano, en ese orden. Vuelve al fuego: el queso cede, el pepperoni se riza y el borde se dora por puntos.
 - **Metáfora:** la prueba del fuego, y salir distinta.
 - **Scroll:** 0–0,35 ingredientes; 0,35–0,9 fundido y dorado; 0,9–1 sale.
-- **Cámara:** (0; 0,8; 0,4) → (0; 0,26; 0,6), 60 mm. **Luz:** grill al rojo desde arriba.
+- **Cámara:** cenital con la bandeja fuera → (0; 0,25; 0,6), 60 mm, con la bandeja a medio entrar. **Luz:** grill al rojo desde arriba.
 - **Letra:** se tuesta por arriba a la vez que el borde. **Transición:** el fuego baja y vuelve el rosa.
 - **Móvil:** la pizza entra cortada por abajo; texto sobre suelo plano.
 

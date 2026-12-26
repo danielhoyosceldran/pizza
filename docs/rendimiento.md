@@ -23,5 +23,10 @@ Medido en el laboratorio con la GPU integrada de este PC, calidad `high`, 1440 �
 | `dough` | `divide` | 57 | 2,9 | 4,1 | 13 | 68.684 |
 | `dough` | `proof` | 57 | 5,4 | 6,8 | 10 | 63.754 |
 | `dough` | `stretch` | 57 | 4,2 | 5,5 | 10 | 63.754 |
+| `ingredients` | `ingredients` | 57 | 3,9 (provisional) | 4,5 | 18 | 44.890 |
+| `ingredients` | `mix` | 57 | 3,1 | 6,4 | 14 | 43.706 |
+| `dough` + `ingredients` | `mix` | 57 | 5,7 (provisional) | 7,2 | 16 | 101.770 |
+
+`ingredients`: 23 KB comprimidos según el agente, sin recursos externos, sin fugas al remontar. **Provisional:** con otros agentes en la GPU, tres pasadas dieron 6,0, 5,2 y 3,9 ms, y la escena de referencia pasó de 2,3 a 4,7. Repetir con la máquina libre.
 
 `dough`: 20 KB comprimidos, sin recursos externos; montaje 193 ms, primer fotograma 5 ms, sin fugas al remontar. `proof` dio 3,0 ms al agente y 5,4 a mí con más carga: repetir con la máquina libre.
