@@ -1,9 +1,9 @@
 # Estado
 
-- **Fase actual:** 1, historia.
-- **Aceptado:** fase 0 completa y publicada (`79a310e`). Actualización comprobada en la URL real con un navegador que tenía el service worker v5, y en local también desde v3. Datos de la receta en `src/content/recipe.ts`.
-- **Pendiente:** elegir historia y escribir `docs/historia.md`; fases 2 a 5.
-- **Agentes activos:** tres propuestas de historia (A: el tiempo; B: la escala y el cosmos; C: la materia y el tacto). Encargo y entregables en la carpeta temporal `scratchpad/historia/` de la sesión.
+- **Fase actual:** 3, elementos 3D. Primero `dough`; los otros cuatro, cuando se acepte.
+- **Aceptado:** fase 0 publicada (`79a310e`). Historia en `docs/historia.md`. Contrato en `docs/contrato-3d.md`; escenario, luz, calidad, cargador y laboratorio en `src/three/` y `dev/`.
+- **Pendiente:** elementos `dough`, `flour`, `ingredients`, `oven`, `pizza`; fases 4 y 5.
+- **Agentes activos:** masa.
 
 ## Para el informe final: incoherencias de la receta (sin corregir)
 

@@ -1,0 +1,27 @@
+/* The light of each temperature. The stage only changes the opacity of the layers. */
+.backdrop,
+.backdrop > i {
+  position: fixed;
+  inset: 0;
+}
+
+.backdrop { z-index: -2; background: var(--ambient-bg); }
+
+.backdrop > i {
+  background:
+    radial-gradient(ellipse 70% 60% at 62% 44%, var(--spot), transparent 72%),
+    linear-gradient(to bottom, var(--back) 52%, var(--floor) 100%);
+}
+
+.backdrop > [data-mood='cold'],
+.backdrop > [data-mood='fire'] { opacity: 0; }
+
+.backdrop > [data-mood='ambient'] { --back: #f5b5ab; --spot: #fbd0c6; --floor: #ec9a8f; }
+.backdrop > [data-mood='cold'] { --back: #a6c5de; --spot: #c6dcec; --floor: #8db1cf; }
+.backdrop > [data-mood='fire'] { --back: #ff6a3d; --spot: #ff8a5c; --floor: #f4552b; }
+
+:root { --ambient-bg: #f5b5ab; }
+[data-theme='dark'] { --ambient-bg: #1a0508; }
+[data-theme='dark'] .backdrop > [data-mood='ambient'] { --back: #1a0508; --spot: #4a1319; --floor: #26090d; }
+[data-theme='dark'] .backdrop > [data-mood='cold'] { --back: #050d18; --spot: #143251; --floor: #0b1a2b; }
+[data-theme='dark'] .backdrop > [data-mood='fire'] { --back: #160302; --spot: #7a1a08; --floor: #2b0703; }
