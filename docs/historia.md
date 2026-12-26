@@ -48,7 +48,7 @@ Contrastes sobre color plano; en la fase 5 se miden sobre píxeles reales. El bl
 
 Coordenadas en **metros**: `y = 0` es el suelo, la base del cuerpo está en el origen. Focal equivalente a 35 mm. «Alto» = alturas de pantalla, con la parte fijada incluida. Los textos son los de `src/content/recipe.ts`, sin cambios.
 
-La masa entera (paso 1 a 4) mide unos 0,20 m de ancho. Cada bola de 260 g, unos 0,10 m; el disco, 0,28 m.
+Medidas de la masa, para que el volumen cuadre a la vista (ancho × alto): fin de mezcla 0,17 × 0,055; reposo 0,185 × 0,047; tras el frío 0,205 × 0,062; cada bola 0,12 × 0,072; tras la segunda fermentación 0,15 × 0,065; disco 0,28.
 
 ### Hero · 2,5 altos · ESPECTACULAR
 - **Se ve:** la masa cae sobre la palabra PIZZA y las letras ceden. El golpe levanta una explosión de harina a contraluz que enseña el título (900 ms, una vez al cargar).
@@ -86,7 +86,7 @@ La masa entera (paso 1 a 4) mide unos 0,20 m de ancho. Cada bola de 260 g, unos 
 ### 3 · Pliegues · 3 altos · ESPECTACULAR
 - **Se ve:** el cuerpo pegado al suelo, estirado hasta salir por arriba. La mano queda fuera de cuadro.
 - **Metáfora:** paso a dos con alguien a quien no se ve.
-- **Scroll:** cuatro rondas de 0,25: estirar 40 %, doblar 35 %, girar 90° 15 %, descanso 10 %. La resistencia crece: la primera sube 0,40 m, la cuarta 0,16, y la piel pasa de rugosa a lisa.
+- **Scroll:** cuatro rondas de 0,25: estirar 40 %, doblar 35 %, girar 90° 15 %, descanso 10 %. La resistencia crece: las rondas suben 0,40, 0,34, 0,28 y 0,22 m, con la cámara acercándose para que la punta siempre salga de cuadro, y la piel pasa de rugosa a lisa.
 - **Cámara:** (0; 0,16; 1,2), 85 mm, picado de 10°; gira el cuerpo, no ella. **Luz:** rasante, para las fibras.
 - **Letra:** crece hacia el lado de la tracción y vuelve al soltar.
 - **Transición:** cae redonda y la luz se enfría.

@@ -27,3 +27,10 @@
 - **La calidad solo baja.** Con el navegador limitado a la frecuencia de pantalla no se puede saber si sobra margen, y subir y bajar se notaría.
 - **`NeutralToneMapping`:** conserva el tono de la masa sobre fondos muy saturados mejor que ACES.
 - **`VSMShadowMap`:** Three.js ha retirado `PCFSoftShadowMap`.
+
+## Fase 3
+
+- **Masa: una sola malla deformada en el vertex shader**, sin archivos 3D. Domo, columna, pliegue y disco son la misma malla con otros parámetros. Pesa unas decenas de KB en lugar de los 900 previstos, y por eso no hay GLB ni KTX2 en este elemento: no hay recursos que comprimir.
+- **Medidas de la masa corregidas** respecto a la propuesta: partir un cuerpo de 0,20 m en dos bolas de 0,10 m perdía más de la mitad del volumen a la vista.
+- **El gorro de ducha lo dibuja `dough`**; las tijeras, `pizza`. La mano y la rasqueta no se ven.
+- **Relevo de `dough` a `pizza` en `bake1`**, con la forma del disco compartida en `src/three/shared/doughDisc.ts`.
