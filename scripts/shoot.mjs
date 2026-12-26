@@ -1,7 +1,7 @@
 // Screenshots and numbers for one element in the lab. Needs `npx vite --port <port>` running.
 //   (--with dough,flour mounts other elements alongside)
 //   node scripts/shoot.mjs --port 5201 --el dough --out .shots/dough --act folds,cold --p 0,0.5,1
-//     [--theme light,dark] [--view desktop,mobile] [--quality high] [--yaw 0,40] [--pitch 0] [--zoom 1] [--idea 0] [--bench] [--remount]
+//     [--theme light,dark] [--view desktop,mobile] [--quality high] [--yaw 0,40] [--pitch 0] [--zoom 1] [--idea 0] [--landing 3] [--bench] [--remount]
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright';
 
@@ -24,7 +24,7 @@ for (const view of list('view', 'desktop,mobile')) {
   page.on('console', (m) => { if (['error', 'warning'].includes(m.type())) { failed = true; console.log(`[${view}] ${m.type()}: ${m.text().slice(0, 600)}`); } });
   page.on('pageerror', (e) => { failed = true; console.log(`[${view}] ${e}`); });
   const quality = args.quality ?? (view === 'mobile' ? 'medium' : 'high');
-  await page.goto(`http://localhost:${args.port ?? 5173}/pizza/dev/lab.html?bare=1&el=${args.el}&with=${args.with ?? ''}&idea=${args.idea ?? 0}&quality=${quality}`);
+  await page.goto(`http://localhost:${args.port ?? 5173}/pizza/dev/lab.html?bare=1&el=${args.el}&with=${args.with ?? ''}&idea=${args.idea ?? 0}&landing=${args.landing ?? 3}&quality=${quality}`);
   await page.waitForSelector('html[data-ready]', { state: 'attached', timeout: 45000 });
   const acts = args.act ? args.act.split(',') : await page.evaluate(() => [...window.lab.acts]);
   if (args.bench) {

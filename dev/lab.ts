@@ -1,6 +1,7 @@
 // Isolated test page. Dev server only: /pizza/dev/lab.html?el=dough&act=folds&p=0.4&theme=dark&quality=high
 // Extra: yaw, pitch (degrees around the target), zoom, bare=1 hides the controls.
 // idea=0..9 picks one of the ideas, for elements that have setIdea().
+// landing=0..3 is the time of the fall in the hero (1 = 900 ms), for elements that have setLanding().
 // with=dough,flour mounts other elements too; el keeps the camera and the light.
 import '../src/styles/backdrop.css';
 import { Vector3 } from 'three';
@@ -22,6 +23,7 @@ const state = {
   pitch: Number(query.get('pitch') ?? 0),
   zoom: Number(query.get('zoom') ?? 1),
   idea: Number(query.get('idea') ?? 0),
+  landing: Number(query.get('landing') ?? 3),
 };
 document.documentElement.dataset['theme'] = state.theme;
 if (query.has('bare')) document.documentElement.dataset['bare'] = '';
@@ -46,7 +48,10 @@ function orbit(framing: Framing): Framing {
 function apply(): void {
   const { viewport } = stage.context;
   element.setProgress(state.p, state.act);
-  for (const shown of [element, ...companions]) (shown as { setIdea?(from: number, to: number, t: number): void }).setIdea?.(state.idea, state.idea, 1);
+  for (const shown of [element, ...companions] as { setIdea?(from: number, to: number, t: number): void; setLanding?(t: number): void }[]) {
+    shown.setIdea?.(state.idea, state.idea, 1);
+    shown.setLanding?.(state.landing);
+  }
   for (const companion of companions) {
     companion.root.visible = companion.acts.includes(state.act);
     if (companion.root.visible) companion.setProgress(state.p, state.act);
