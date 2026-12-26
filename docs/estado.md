@@ -1,9 +1,9 @@
 # Estado
 
 - **Fase actual:** 3, elementos 3D.
-- **Aceptado:** fase 0 publicada (`79a310e`). Historia en `docs/historia.md`. Contrato en `docs/contrato-3d.md`; escenario, luz, calidad, cargador y laboratorio en `src/three/` y `dev/`. Elementos `dough`, `ingredients` y `oven` completos.
-- **Pendiente:** elementos `pizza`, `flour`; fases 4 y 5. Texto sobre la bandeja en `preheat`, `bake1` y `bake2` sin contraste AA en tema claro (fase 4). Tarea larga de 300–480 ms al arrancar en escritorio, origen sin identificar. `flour` debe llamar a `visibleSpecks(n, theme)` una vez por tema. Repetir con la máquina libre las mediciones de `proof`, `ingredients` y `mix` con los dos elementos. Detalles menores de `ingredients`: escalón leve en la línea de agua del vaso y azúcar algo rosado en oscuro.
-- **Agentes activos:** pizza (`stretch`, `bake1`, `bake2` y `finish` aprobados; grupo A de `ideas` aprobado; termina las 6 restantes, entrega en `pizza/final`), harina (`hero` aprobado con retoques; hace el resto de actos sin parar, entrega en `flour/final`; puede tocar solo la sombra de `dough` en `hero`). Reglas comunes de los agentes en la carpeta temporal, `PROYECTO.md`.
+- **Aceptado:** fase 0 publicada (`79a310e`). Historia en `docs/historia.md`. Contrato en `docs/contrato-3d.md`; escenario, luz, calidad, cargador y laboratorio en `src/three/` y `dev/`. Elementos `dough`, `ingredients`, `oven` y `flour` completos.
+- **Pendiente:** elemento `pizza`; fases 4 y 5. Para la fase 5: en oscuro, el limitador de brillo de la harina corta el tono sobre el montón de `ingredients` 0,1 y a la izquierda de `mix` y `stretch`; `folds` 1 → `cold` 0 no empalma del todo (1–2 % de píxeles, viene de `dough`); `dough` falla si se llama a `setProgress` antes de acabar `init`; sin hacer «pasa la luna» en `cold`. Texto sobre la bandeja en `preheat`, `bake1` y `bake2` sin contraste AA en tema claro (fase 4). Tarea larga de 300–480 ms al arrancar en escritorio, origen sin identificar. Repetir con la máquina libre las mediciones de `proof`, `ingredients` y `mix` con los dos elementos. Detalles menores de `ingredients`: escalón leve en la línea de agua del vaso y azúcar algo rosado en oscuro.
+- **Agentes activos:** pizza (`stretch`, `bake1`, `bake2` y `finish` aprobados; grupo A de `ideas` aprobado; termina las 6 restantes, entrega en `pizza/final`). Reglas comunes de los agentes en la carpeta temporal, `PROYECTO.md`.
 
 ## Para el informe final: incoherencias de la receta (sin corregir)
 

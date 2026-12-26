@@ -59,6 +59,8 @@ export default function createDough(): DoughElement {
   let theme: Theme = 'light';
   const tint = new Color();
   const half = new Color();
+  /** Soft shadow of the dough in the air: height of the body and 0..1 how much it replaces the sharp one. */
+  const aloft = { height: 0, amount: 0 };
   /** Breathing depth, seconds per breath. */
   let breath = 0;
   let period = 6;
@@ -107,7 +109,7 @@ export default function createDough(): DoughElement {
     dough.uGlow.value = 0;
     second.mesh.visible = contact2.visible = strand.mesh.visible = lumps.mesh.visible = wet.visible = false;
     dough.uDissolve.value.set(0, 0.05);
-    contact.material.uniforms['uStrength']!.value = 0.85;
+    contact.material.uniforms['uStrength']!.value = contact2.material.uniforms['uStrength']!.value = 0.85;
     root.position.y = 0;
     breath = 0;
     cap.pose(0, false, body.uniforms.uDome.value);
@@ -164,6 +166,12 @@ export default function createDough(): DoughElement {
       dough.uDissolve.value.set(clamp01((p - 0.25) / 0.55), body.uniforms.uDome.value.z);
       body.mesh.visible = p < 0.8;
       contact.visible = p < 0.7;
+      // The higher it hangs, the wider and fainter its shadow: the sharp one gives way to a patch where the light throws it.
+      aloft.height = body.mesh.position.y;
+      aloft.amount = ramp(0.001, 0.02, aloft.height);
+      body.uniforms.uCast.value = 1 - aloft.amount;
+      contact2.visible = aloft.amount > 0 && p < 0.8;
+      contact2.material.uniforms['uStrength']!.value = 0.62 * aloft.amount * (1 - ramp(0.35, 0.95, dough.uDissolve.value.x)) / (1 + (aloft.height / 0.075) ** 2);
       root.position.y = support;
       breath = 0.012 * (1 - ramp(0.02, 0.2, p)) * (landing < 1 ? 0 : 1);
       period = 6;
@@ -395,6 +403,14 @@ export default function createDough(): DoughElement {
     contact.position.x = body.mesh.position.x - uCut.value.w * half;
     contact.position.z = body.mesh.position.z;
     contact.scale.set(wide * 2 * (1 - 0.45 * half) * body.mesh.scale.x, 1, mix(y, wide, uDisc.value.x) * 2 * body.mesh.scale.z);
+    if (act === 'hero') {
+      // Key light of the hero: azimuth -48, elevation 48 degrees.
+      const reach = (aloft.height + 0.02) * 0.9, wider = 1.15 + aloft.height / 0.09;
+      contact2.position.x = 0.743 * reach;
+      contact2.position.z = -0.669 * reach;
+      contact2.scale.set(x * 2 * wider, 1, y * 2 * wider);
+      return;
+    }
     const dome = second.uniforms.uDome.value;
     contact2.position.x = second.mesh.position.x + uCut.value.w * half;
     contact2.position.z = second.mesh.position.z;
