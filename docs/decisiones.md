@@ -42,3 +42,5 @@
 - **El horno no añade luces de Three.js.** Cambiar el número de luces recompila todos los materiales y daría un tirón.
 - **El disco crudo tiene un borde de 16,5 mm y no de 12.** Con 12 mm parecía una tortilla vista desde arriba. Horneado llega a 35 mm, con burbujas de hasta 39.
 - **Burbujas de la fermentación en grupos y del color de la masa.** Una grande, sola y más clara parecía una ampolla en la piel.
+- **La harina tapa el corte entre la segunda fermentación y el horno.** No había continuidad posible entre las dos bolas y un horno vacío: las motas y un velo de polvo cierran una escena y abren la otra.
+- **Sémola de 0,6–1,1 mm, algo mayor que la real.** A tamaño real mediría un píxel y no se leería como grano.
