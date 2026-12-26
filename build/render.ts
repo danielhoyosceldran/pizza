@@ -25,7 +25,7 @@ function still(act: Act): string {
     const src = (view: string): string => `/src/ui/stills/${act.id}-${theme}-${view}.webp`;
     const tall = act.id === 'hero' ? 'width="1000" height="212"' : act.id === 'ingredients' ? 'width="600" height="1040"' : 'width="768" height="1024"';
     const wide = act.id === 'hero' ? 'width="1700" height="360"' : 'width="1920" height="900"';
-    return `<picture class="${theme}"><source media="(orientation: portrait)" srcset="${src('tall')}" ${tall}><img src="${src('wide')}" ${wide} alt="" loading="lazy" decoding="async"></picture>`;
+    return `<picture class="${theme}"><source media="(orientation: portrait)" srcset="${src('tall')}" ${tall}><source srcset="${src('wide')}" ${wide}><img src="${src('wide')}" alt="" loading="lazy" decoding="async"></picture>`;
   };
   return `<div class="still" aria-hidden="true" style="--ax:${act.anchor}">${picture('light')}${picture('dark')}</div>`;
 }

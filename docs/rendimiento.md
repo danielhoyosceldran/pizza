@@ -53,3 +53,23 @@ Medido en el laboratorio con la GPU integrada de este PC, calidad `high`, 1440 �
 | Escritorio | 100 | 100 | 0,39 s | 0 | 0 ms | 325 KB |
 
 La página antigua daba en móvil 95, LCP 2,75 s y 72 KB. Pesa más por las letras y las imágenes, y aun así pinta antes.
+
+## Página con el 3D conectado al scroll
+
+Medido en local con `vite preview` y la GPU de este PC (Intel integrada). El móvil es emulado, no real. 57 fps es el tope del navegador de prueba.
+
+| Recorrido completo, ida y vuelta en 20 s | fps | p95 | Máximo | Fotogramas > 50 ms |
+|---|---|---|---|---|
+| 1440×900, oscuro | 57,0 | 18,1 ms | 18,7 ms | 0 |
+| Móvil emulado 390×844, CPU ×4, claro | 56,9 | 18,1 ms | 34,7 ms | 0 |
+
+| Lighthouse local | Rendimiento | Accesibilidad | LCP | CLS | TBT | Peso |
+|---|---|---|---|---|---|---|
+| Móvil simulado, 3 pasadas | 91–93 | 100 | 0,76–0,93 s | 0 | 326–373 ms | 394 KB |
+| Escritorio, 1 pasada | 100 | 100 | 0,21 s | 0 | 0 ms | 489 KB |
+
+El móvil baja de 100 a 91–93 frente a la maqueta sin 3D. Está justificado: es el coste de arrancar el 3D, y el texto se pinta antes que en la página antigua.
+
+Máximo del recorrido, medido por el agente en la primera ronda: 39 llamadas y 101.798 triángulos.
+
+**Pendiente:** al hacer scroll nada más cargar hay tirones de 52–72 ms en escritorio y de 50–177 ms en móvil emulado, más uno de 455 ms (medido por el agente).

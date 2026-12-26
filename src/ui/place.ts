@@ -1,8 +1,8 @@
 import type { ActId, ActMood } from '../content/acts';
 import { load, save } from './storage';
 
-/** Long pinned scenes need the 3D behind them. Until it is connected, every visitor gets natural heights. */
-const STORY = false;
+/** Long pinned scenes need the 3D behind them. Same test as in index.html. */
+let story = 'WebGL2RenderingContext' in window;
 
 export type MoodWeights = Readonly<Record<ActMood, number>>;
 
@@ -28,8 +28,8 @@ function at(height: number): HTMLElement {
 export const currentAct = (): ActId => idOf(at(0.5));
 
 /**
- * Light of the page. The 3D stage must call this from its onMood and set data-stage="live" on <html>,
- * which also hides the stills and stops the scroll estimate below.
+ * Light of the page. The 3D calls this from its onMood while data-stage="live" is on <html>,
+ * which also stops the scroll estimate below.
  */
 export function setMood(weights: MoodWeights): void {
   for (const layer of layers) layer.style.opacity = String(weights[layer.dataset['mood'] as ActMood]);
@@ -64,11 +64,21 @@ function progress(section: HTMLElement): number {
 let shown = '';
 function update(): void {
   // Same range as the CSS animation, for browsers without scroll timelines.
-  if (!drivenByCss) for (const pane of windows) pane.style.setProperty('--moved', String(Math.min(1, Math.max(0, (progress(pane.closest('.act')!) - 0.1) / 0.75))));
+  if (!drivenByCss) for (const act of sections) {
+    const { top, bottom } = act.getBoundingClientRect();
+    if (bottom < 0 || top > innerHeight) continue;
+    const gone = `${top > 0 ? -top : Math.max(0, innerHeight - bottom)}px`;
+    for (const part of act.querySelectorAll<HTMLElement>('.veil, .window')) part.style.setProperty('--gone', gone);
+    act.querySelector<HTMLElement>('.text')?.style.setProperty('--read', String(progress(act)));
+    const column = act.querySelector<HTMLElement>('.column');
+    column?.style.setProperty('--cut', `calc(var(--scene) - 60px + ${Math.max(0, -column.getBoundingClientRect().top)}px)`);
+    if (column && act.id === 'ingredients') column.style.opacity = portrait.matches ? String(1 - Math.min(1, Math.max(0, (innerHeight - bottom) / innerHeight / 0.14 - 0.14))) : '';
+  }
   if (root.dataset['stage'] !== 'live') estimateMood();
   bar.dataset['mood'] = moodOf(at(0.95));
   const act = currentAct();
   if (act === shown) return;
+  if (shown && act !== landed) landed = undefined;
   shown = act;
   paintChrome();
   const target = act === 'hero' ? 'ingredients' : act === 'finish' ? 'bake2' : act;
@@ -78,7 +88,25 @@ function update(): void {
   }
 }
 
-export const jumpTo = (id: string): void => document.getElementById(id)?.scrollIntoView({ behavior: 'instant', block: 'start' });
+/** The act a jump landed on, until the reader leaves it: its scene shows finished instead of about to begin. */
+let landed: ActId | undefined;
+export const landedOn = (): ActId | undefined => landed;
+
+export function jumpTo(id: string): void {
+  const section = document.getElementById(id);
+  if (!section) return;
+  landed = sections.includes(section) ? (id as ActId) : undefined;
+  section.scrollIntoView({ behavior: 'instant', block: 'start' });
+  // Already there, there is no scroll to tell anyone.
+  for (const listener of relayouts) listener();
+}
+
+const relayouts = new Set<() => void>();
+/** Called after the page changes its layout in one go: language, mode or a jump. */
+export function onRelayout(listener: () => void, signal: AbortSignal): void {
+  relayouts.add(listener);
+  signal.addEventListener('abort', () => relayouts.delete(listener));
+}
 
 /** Runs a change that moves the layout and leaves the reader in the same spot of the same act. */
 export function keepPlace(change: () => void): void {
@@ -97,26 +125,87 @@ export function keepPlace(change: () => void): void {
   measureFrames();
   scrollBy({ top: anchor.getBoundingClientRect().top - before, behavior: 'instant' });
   root.style.overflowAnchor = '';
+  for (const listener of relayouts) listener();
   update();
 }
 
-/** Landscape: a pinned frame taller than the screen scrolls to its end before it sticks. Portrait: how much text does not fit in its half. */
+/** Landscape: a pinned frame taller than the screen scrolls to its end before it sticks. Portrait: see turnPages(). */
 function measureFrames(): void {
   for (const [frame, height] of [...document.querySelectorAll<HTMLElement>('.frame')].map((frame) => [frame, frame.offsetHeight] as const)) {
     frame.style.setProperty('--frame', `${height}px`);
   }
-  const over = windows.map((pane) => {
+  turnPages();
+}
+
+/**
+ * In portrait the text has half a screen. What does not fit there takes two turns, and nothing is ever cut in half: first the title,
+ * the time and the short version, all still; then the long version and the button, under as much of the title as there is room for.
+ */
+function turnPages(): void {
+  const paged = portrait.matches && root.dataset['mode'] === 'story';
+  // Smaller letters first, and then as small as it takes for the first turn to be seen whole.
+  const spare = (pane: HTMLElement): number => {
+    const text = pane.firstElementChild as HTMLElement, glance = text.querySelector<HTMLElement>(':scope > .glance')!;
+    return pane.clientHeight - text.offsetTop - 12 - glance.offsetTop - glance.offsetHeight;
+  };
+  const acts = windows.map((pane) => pane.closest<HTMLElement>('.act')!);
+  for (const act of acts) {
+    act.removeAttribute('data-tight');
+    act.style.removeProperty('--squeeze');
+  }
+  if (paged) {
+    const tight = windows.map((pane) => spare(pane) < 0);
+    acts.forEach((act, i) => act.toggleAttribute('data-tight', tight[i]));
+    const squeeze = windows.map((pane, i) => {
+      const missing = tight[i] ? -spare(pane) : 0;
+      const letters = [...pane.querySelectorAll<HTMLElement>('.text > .title:not(.block), .text > * .fit')].reduce((sum, line) => sum + line.offsetHeight, 0);
+      return missing > 0 ? Math.max(0.55, 1 - (missing + 4) / letters) : 1;
+    });
+    acts.forEach((act, i) => { if (squeeze[i]! < 1) act.style.setProperty('--squeeze', squeeze[i]!.toFixed(3)); });
+  }
+  const plans = windows.map((pane) => {
     const text = pane.firstElementChild as HTMLElement;
-    return text.offsetTop + text.offsetHeight + 24 - pane.clientHeight;
+    const piece = (name: string): HTMLElement | null => text.querySelector(`:scope > ${name}`);
+    const [title, time, glance, detail, done] = ['.title', '.time', '.glance', '.detail', '.done'].map(piece);
+    const room = pane.clientHeight - text.offsetTop - 12;
+    if (!paged || !title || !glance || !detail || !done || text.offsetHeight <= room) return null;
+    const end = (element: HTMLElement): number => element.offsetTop + element.offsetHeight;
+    const gap = detail.offsetTop - end(glance), tail = end(done) - detail.offsetTop;
+    const first = Math.max(0, end(glance) - room);
+    const kept = first ? undefined : [time, title].find((element) => element && end(element) + gap + tail <= room);
+    const top = kept ? end(kept) + gap : 0;
+    return { first, second: Math.max(0, top + tail - room), lift: detail.offsetTop - top, title: Number(!!kept), time: Number(!!kept && kept === time) };
   });
-  windows.forEach((pane, i) => pane.closest<HTMLElement>('.act')!.style.setProperty('--over', `${portrait.matches ? Math.max(0, over[i]!) : 0}px`));
+  windows.forEach((_, i) => {
+    const act = acts[i]!, plan = plans[i];
+    act.toggleAttribute('data-pages', !!plan);
+    if (!plan) return;
+    act.style.setProperty('--first', `${plan.first}px`);
+    act.style.setProperty('--second', `${plan.second}px`);
+    act.style.setProperty('--lift', `${plan.lift}px`);
+    act.style.setProperty('--keep-title', `${plan.title}`);
+    act.style.setProperty('--keep-time', `${plan.time}`);
+  });
+}
+
+export const updatePlace = (): void => update();
+
+/** The 3D cannot run here: back to natural heights, in the same place. */
+export function useFlow(): void {
+  story = false;
+  keepPlace(() => (root.dataset['mode'] = 'flow'));
 }
 
 function restore(): void {
-  if (location.hash) return;
   const [navigation] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
   // On a reload or when going back, the browser already knows the exact spot.
   if (navigation && navigation.type !== 'navigate') return;
+  if (location.hash) {
+    // The browser has already gone there, or is about to.
+    const id = location.hash.slice(1) as ActId;
+    if (sections.some((section) => section.id === id)) landed = id;
+    return;
+  }
   const saved = load('tab');
   // 'steps' comes from the tabs of the old page.
   const id = saved === 'steps' ? 'mix' : saved;
@@ -154,8 +243,24 @@ export function setupPlace(): void {
   document.addEventListener('visibilitychange', remember);
   addEventListener('pagehide', () => save('tab', currentAct()));
 
+  // Links to a part of the page: the browser scrolls after this.
+  document.addEventListener('click', (event) => {
+    const link = (event.target as Element).closest?.<HTMLAnchorElement>('a[href^="#"]');
+    if (!link || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const id = link.hash.slice(1);
+    if (!sections.some((section) => section.id === id)) return;
+    requestAnimationFrame(() => jumpTo(id));
+  });
+  // Going back lands where the reader was: on a step just as a link left it, or somewhere else.
+  addEventListener('popstate', () => requestAnimationFrame(() => {
+    const section = sections.find(({ id }) => id === location.hash.slice(1));
+    landed = section && Math.abs(section.getBoundingClientRect().top) < 2 ? idOf(section) : undefined;
+    for (const listener of relayouts) listener();
+  }));
+
   matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', ({ matches }) => {
-    keepPlace(() => (root.dataset['mode'] = STORY && !matches && 'WebGL2RenderingContext' in window ? 'story' : 'flow'));
+    keepPlace(() => (root.dataset['mode'] = story && !matches ? 'story' : 'flow'));
+    dispatchEvent(new Event('story'));
   });
 
   restore();

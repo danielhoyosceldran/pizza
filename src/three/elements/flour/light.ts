@@ -30,7 +30,8 @@ export function createFlourUniforms(): FlourUniforms {
 /** band: the lower third holds text too, on wide screens. */
 export function setZones(uniforms: FlourUniforms, theme: Theme, portrait: boolean, band: boolean): void {
   uniforms.uDark.value = theme === 'dark' ? 1 : 0;
-  uniforms.uText.value.set(portrait ? 0 : 0.45, portrait ? 0.5 : band ? 0.33 : -0.2);
+  // Dark scenes with a text column have their own CSS veil under it: the limit ends with the veil, or it would dull flour in plain sight.
+  uniforms.uText.value.set(portrait ? 0 : theme === 'dark' && !band ? 0.33 : 0.45, portrait ? 0.5 : band ? 0.33 : -0.2);
 }
 
 /** Colours of the stage lights as a thin powder receives them. For the vertex shader. */

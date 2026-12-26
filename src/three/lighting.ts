@@ -1,6 +1,6 @@
 import {
   BackSide, BoxGeometry, Color, DirectionalLight, DoubleSide, Group, HemisphereLight, Mesh, MeshBasicMaterial,
-  PlaneGeometry, PMREMGenerator, Scene, ShadowMaterial, type Texture, type WebGLRenderer,
+  PlaneGeometry, PMREMGenerator, Scene, ShadowMaterial, type BufferGeometry, type Material, type Texture, type WebGLRenderer,
 } from 'three';
 import type { Lighting, Mood, Quality, Theme } from './types';
 
@@ -26,7 +26,7 @@ const MOODS: Record<Theme, Record<Mood, MoodLight>> = {
 };
 
 /** Neutral studio with soft boxes. Colour comes from the lights, not from here. */
-export function createEnvironment(renderer: WebGLRenderer): Texture {
+export async function createEnvironment(renderer: WebGLRenderer): Promise<Texture> {
   const studio = new Scene();
   const room = new Mesh(new BoxGeometry(10, 6, 10), new MeshBasicMaterial({ color: new Color(0.32, 0.32, 0.32), side: BackSide }));
   room.position.y = 2;
@@ -41,6 +41,7 @@ export function createEnvironment(renderer: WebGLRenderer): Texture {
   box(1.2, 4, 5, 4.2, 2.2, -2.6);
   box(5, 1.2, 1.6, 0, 1.2, 4.6);
   const pmrem = new PMREMGenerator(renderer);
+  await compileFirst(renderer, () => pmrem.fromScene(studio, 0.03).dispose());
   const target = pmrem.fromScene(studio, 0.03);
   pmrem.dispose();
   studio.traverse((object) => {
@@ -50,6 +51,34 @@ export function createEnvironment(renderer: WebGLRenderer): Texture {
     }
   });
   return target.texture;
+}
+
+/** Runs some drawing once without drawing, to learn what it needs, and compiles that in the background. Otherwise the first draw waits for the driver. */
+async function compileFirst(renderer: WebGLRenderer, draw: () => void): Promise<void> {
+  const seen = new Map<Material, () => Promise<unknown>>();
+  const { render } = renderer;
+  renderer.render = (scene, camera) => {
+    const target = renderer.getRenderTarget();
+    scene.traverse((object) => {
+      if (!(object instanceof Mesh) || seen.has(object.material as Material)) return;
+      // A stand-in: the same mesh is drawn again with other materials.
+      const stand = new Mesh(object.geometry as BufferGeometry, object.material as Material);
+      seen.set(stand.material, () => {
+        renderer.setRenderTarget(target);
+        const compiled = renderer.compileAsync(stand, camera);
+        renderer.setRenderTarget(null);
+        return compiled;
+      });
+    });
+  };
+  const compiling: Promise<unknown>[] = [];
+  try {
+    draw();
+  } finally {
+    renderer.render = render;
+  }
+  for (const compile of seen.values()) compiling.push(compile());
+  await Promise.all(compiling);
 }
 
 const SHADOW_SIZE: Record<Quality, number> = { high: 1024, medium: 1024, low: 512 };

@@ -13,7 +13,14 @@
     root.dataset.theme = theme === 'dark' || theme === 'light' ? theme : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     if (root.lang === 'ca' && load('lang') === 'es') root.lang = 'es';
     // story: long pinned scenes. flow: one still per step, with its natural height.
-    root.dataset.mode = 'flow';
+    root.dataset.mode = 'WebGL2RenderingContext' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'story' : 'flow';
+    // Offline, a still may not be there: without this the browser draws an empty box. Without its dough, the title stands straight.
+    addEventListener('error', function (event) {
+      var still = event.target.closest && event.target.closest('.still');
+      if (!still) return;
+      event.target.style.visibility = 'hidden';
+      if (still.closest('.hero')) root.dataset.bare = '';
+    }, true);
   })(document.documentElement);
 </script>
 <link rel="preload" href="/fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
@@ -29,7 +36,7 @@
 </head>
 <body>
 <div class="backdrop" aria-hidden="true"><i data-mood="ambient"></i><i data-mood="cold"></i><i data-mood="fire"></i></div>
-<!-- The canvas goes here. -->
+<!-- src/story/ puts the canvas here. -->
 <div class="stage" id="stage" aria-hidden="true"></div>
 <!--recipe-body-->
 <script type="module" src="/src/main.ts"></script>

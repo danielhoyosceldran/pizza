@@ -1,4 +1,4 @@
-import { Group, HalfFloatType, Mesh, NeutralToneMapping, VSMShadowMap, PerspectiveCamera, Scene, SRGBColorSpace, WebGLRenderer, WebGLRenderTarget, type BufferGeometry } from 'three';
+import { Group, HalfFloatType, Mesh, NeutralToneMapping, VSMShadowMap, PerspectiveCamera, Scene, SRGBColorSpace, Texture, WebGLRenderer, WebGLRenderTarget, type BufferGeometry } from 'three';
 import { createEnvironment, LightRig } from './lighting';
 import { initialQuality, MAX_PIXEL_RATIO, QualityGovernor } from './quality';
 import type { ElementModule, Framing, Lighting, Mood, Quality, StageContext, Theme } from './types';
@@ -11,6 +11,8 @@ export interface StageOptions {
   reducedMotion?: boolean;
   onMood?(weights: Readonly<Record<Mood, number>>): void;
   onContextLost?(): void;
+  /** The canvas changed size: the moment to choose the framing again, before it is drawn. */
+  onResize?(): void;
 }
 
 export function supportsWebGL(): boolean {
@@ -19,6 +21,13 @@ export function supportsWebGL(): boolean {
   } catch {
     return false;
   }
+}
+
+const CONTEXT = { alpha: true, antialias: true, powerPreference: 'high-performance' } as const;
+
+/** Asking for the context is slow, and what the renderer does with it is too. Doing it before, apart, leaves the page a pause between both. */
+export function openContext(canvas: HTMLCanvasElement): void {
+  canvas.getContext('webgl2', { ...CONTEXT, depth: true, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: false });
 }
 
 /** The only renderer and canvas of the site. Transparent: the backdrop is CSS. */
@@ -35,12 +44,14 @@ export class Stage {
   #last = 0;
   #dirty = true;
   #paused = false;
+  /** The previous frame was drawn too, so the time between both is what a frame takes. */
+  #running = false;
 
   constructor(options: StageOptions) {
     this.#options = options;
     const { canvas, theme } = options;
     const quality = options.quality ?? initialQuality();
-    const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
+    const renderer = new WebGLRenderer({ canvas, ...CONTEXT });
     // Reading shader logs blocks until the driver finishes compiling.
     renderer.debug.checkShaderErrors = import.meta.env.DEV && !new URLSearchParams(location.search).has('fast');
     renderer.setClearColor(0x000000, 0);
@@ -50,14 +61,13 @@ export class Stage {
     renderer.shadowMap.type = VSMShadowMap;
 
     const scene = new Scene();
-    const environment = createEnvironment(renderer);
-    scene.environment = environment;
     this.rig = new LightRig(scene);
     this.rig.setQuality(quality);
     scene.add(this.rig.group);
 
     this.context = {
-      renderer, scene, environment, theme, quality,
+      // Made with the first element: together with the renderer it would block the page twice as long.
+      renderer, scene, environment: new Texture(), theme, quality,
       camera: new PerspectiveCamera(30, 1, 0.01, 20),
       uniforms: { uTime: { value: 0 }, uPixelRatio: { value: 1 }, uShadowColor: { value: this.rig.shadowColor } },
       viewport: { width: 1, height: 1, pixelRatio: 1, portrait: false },
@@ -77,11 +87,19 @@ export class Stage {
   async mount(element: ElementModule): Promise<void> {
     if (this.#mounted.has(element)) return;
     this.#governor?.pause(performance.now(), 4000);
+    if (!this.context.scene.environment) {
+      await new Promise((resolve) => setTimeout(resolve));
+      this.context.scene.environment = this.context.environment = await createEnvironment(this.context.renderer);
+    }
     await element.init(this.context);
     const { renderer, scene, camera, viewport } = this.context;
     element.resize(viewport);
     // Compile outside the frame loop so the first visible frame does not stutter.
-    await renderer.compileAsync(element.root, camera, scene);
+    await Promise.all([
+      renderer.compileAsync(element.root, camera, scene),
+      // The floor too, the first time.
+      this.#mounted.size ? null : renderer.compileAsync(scene, camera),
+    ]);
     await this.#compileShadows(element);
     scene.add(element.root);
     this.#mounted.add(element);
@@ -151,6 +169,7 @@ export class Stage {
   /** Stop drawing, for example while the canvas is covered. */
   set paused(paused: boolean) {
     this.#paused = paused;
+    this.#running = false;
     if (!paused) this.invalidate();
   }
 
@@ -171,12 +190,36 @@ export class Stage {
     renderer.setSize(viewport.width, viewport.height, false);
     for (const element of this.#mounted) element.resize(viewport);
     this.setFraming(this.#framing);
+    this.#options.onResize?.();
     // Resizing clears the canvas: draw now to avoid a blank flash.
     this.render();
   }
 
   render(): void {
+    // An empty stage has nothing to show, and drawing would block until the driver has compiled everything in its queue.
+    if (!this.#mounted.size) return;
     this.context.renderer.render(this.context.scene, this.context.camera);
+  }
+
+  /**
+   * Gets a pose of a mounted element ready before it is seen: compiles what it needs in the background, then draws it into
+   * a single pixel to upload its geometry and textures. `restore` puts the visible scene back.
+   */
+  async warm(element: ElementModule, pose: () => void, restore: () => void): Promise<void> {
+    const { renderer, camera, scene } = this.context;
+    pose();
+    const compiled = Promise.all([renderer.compileAsync(element.root, camera, scene), this.#compileShadows(element)]);
+    restore();
+    await compiled;
+    if (!this.#mounted.has(element)) return;
+    pose();
+    renderer.setScissor(0, 0, 1, 1);
+    renderer.setScissorTest(true);
+    this.render();
+    renderer.setScissorTest(false);
+    restore();
+    // Now: the browser must not show the canvas in between.
+    this.render();
   }
 
   dispose(): void {
@@ -192,23 +235,29 @@ export class Stage {
 
   readonly #tick = (now: number): void => {
     this.#raf = 0;
-    const delta = this.#last ? now - this.#last : 16;
+    const delta = this.#running ? now - this.#last : 16;
     this.#last = now;
-    const live = !this.context.reducedMotion && [...this.#mounted].some((element) => element.live);
+    // Elements that wait for their act stay mounted but hidden: only the ones on screen are alive.
+    const live = !this.context.reducedMotion && [...this.#mounted].some((element) => element.live && element.root.visible);
     if (live) {
       const step = Math.min(delta, 50) / 1000;
       this.context.uniforms.uTime.value += step;
-      for (const element of this.#mounted) if (element.live) element.update?.(this.context.uniforms.uTime.value, step);
+      for (const element of this.#mounted) if (element.live && element.root.visible) element.update?.(this.context.uniforms.uTime.value, step);
     }
-    if (live || this.#dirty) {
+    const draw = live || this.#dirty;
+    if (draw) {
       this.#dirty = false;
       this.render();
-      this.#governor?.sample(now, delta);
+      // Drawing on demand leaves gaps that are not slow frames.
+      if (this.#running) this.#governor?.sample(now, delta);
     }
-    if (live) this.invalidate();
+    this.#running = draw;
+    // One more turn after the last picture: that is how the next one knows whether it came right after.
+    if (draw && !this.#raf && !this.#paused && !document.hidden) this.#raf = requestAnimationFrame(this.#tick);
   };
 
   readonly #onVisibility = (): void => {
+    this.#running = false;
     if (!document.hidden) this.invalidate();
   };
 

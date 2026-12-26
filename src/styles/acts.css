@@ -5,7 +5,20 @@
   /* The small viewport: the canvas must not resize when the phone hides its address bar. */
   height: 100svh;
 }
-.stage > canvas { display: block; width: 100%; height: 100%; }
+.stage > canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 300ms ease; }
+[data-stage='live'] .stage > canvas { opacity: 1; }
+/* Between the scene and the text. Its colour and strength come from src/story/shade.ts. */
+.shade {
+  --from: calc(var(--gutter) + var(--edge) * 1vw - 3vw);
+  --fade: calc(var(--spread, 1) * 24vw);
+  position: absolute;
+  inset: 0;
+  mask-image: linear-gradient(var(--to, to right), #000 var(--from), rgb(0 0 0 / 0.86) calc(var(--from) + 0.18 * var(--fade)), rgb(0 0 0 / 0.55) calc(var(--from) + 0.4 * var(--fade)), rgb(0 0 0 / 0.24) calc(var(--from) + 0.64 * var(--fade)), rgb(0 0 0 / 0.07) calc(var(--from) + 0.84 * var(--fade)), transparent calc(var(--from) + var(--fade)));
+}
+html:not([data-stage='live']) .shade { display: none; }
+@media (orientation: portrait) {
+  .shade { --to: to top; --from: calc((100 - var(--line)) * 1svh + 1svh); --fade: calc(var(--spread, 1) * 15svh); }
+}
 
 .act {
   position: relative;
@@ -60,9 +73,16 @@ html:not([data-mode='story']) .act {
 }
 .behind { position: absolute; z-index: -1; inset: 0; }
 .screen { position: sticky; top: 0; height: 100svh; overflow: clip; }
-[data-stage='live'] .still,
 [data-theme='light'] .still .dark,
 [data-theme='dark'] .still .light { display: none; }
+/* The 3D of this act is on the stage: its still leaves without a jump, and those not yet seen are never downloaded. */
+.still { transition: opacity 300ms ease, display 300ms allow-discrete; }
+.act[data-live] .still { display: none; opacity: 0; }
+/* The dough falls on the title, so nothing stands for it until the 3D is late or fails (data-late, from JS). */
+[data-mode='story']:not([data-late]) .hero .still { display: none; }
+[data-mode='story']:not([data-late], [data-stage]) .hero .word i,
+[data-bare]:not([data-stage]) .hero .word i { transform: none; }
+@starting-style { [data-late] .hero .still { opacity: 0; } }
 
 /* ---------- letters ---------- */
 
@@ -109,6 +129,8 @@ summary {
   --line: min(100cqi, 148svh);
   color: var(--title);
   text-transform: uppercase;
+  /* A line of the background around the letters: the dough, its shadow and the flour touch them. */
+  --halo: max(0.022em, 7px);
 }
 .word i {
   display: inline-block;
@@ -119,6 +141,7 @@ summary {
   transform-origin: 50% 88%;
 }
 .word .fit { font-size: calc(var(--line) / var(--em)); line-height: 0.76; }
+.hero .word .fit { -webkit-text-stroke: var(--halo) var(--back); paint-order: stroke fill; }
 .under { display: flex; justify-content: space-between; width: var(--line); margin-top: 0.3em; }
 .under .fit { font-size: calc(var(--line) / var(--sum)); }
 /* The dough sits in the dip of both Z. Same em as the PIZZA line, so it follows the letters at any size. */
@@ -148,7 +171,7 @@ summary {
 [data-mood='fire'] .text { width: min(36vw, 600px); }
 .frame > .time { width: min(40vw, 660px); margin: 0 0 4svh; container-type: inline-size; }
 /* Stars pass behind these small letters. */
-.frame > .time .rest { text-shadow: 0 0 3px var(--back), 0 0 6px var(--back), 0 0 10px var(--back); }
+.frame > .time .rest { --halo: var(--air, var(--back)); -webkit-text-stroke: 5px var(--halo); paint-order: stroke fill; text-shadow: 0 0 3px var(--halo), 0 0 6px var(--halo), 0 0 10px var(--halo); }
 /* The pizza comes closer here. */
 .finish .text { width: min(32vw, 560px); }
 .finish .glance > span { display: block; }
@@ -166,6 +189,8 @@ summary {
 .title .n { font-weight: 300; font-stretch: 80%; }
 .block { display: flex; flex-direction: column; width: 100%; text-transform: uppercase; letter-spacing: 0; }
 .block .n { margin-bottom: 0.25em; line-height: 1; font-size: clamp(1.8rem, 2.6vw, 3rem); }
+.block { transform-origin: 0 100%; }
+.under { transform-origin: 50% 0; }
 .block .fit { --cap: 17svh; }
 .block .fit + .fit { margin-top: 0.12em; }
 
@@ -184,21 +209,32 @@ summary {
 .detail { margin-top: 1.8svh; max-width: 36em; font-size: clamp(1.1875rem, 1.35vw, 1.3125rem); text-wrap: pretty; }
 .text .done { margin-top: 3svh; }
 
-/* Light of the backdrop between the scene and the text. In the light theme it is the heat of the oven, over the dark tray,
-   and follows the fire (--heat, from JS). In the dark theme it is always there: flour clouds and dough are pale. */
+/* The same as .shade when a still stands for the scene: part of the act, and it leaves with the still. */
 .veil { display: none; position: absolute; z-index: -1; inset: 0; pointer-events: none; }
 [data-mood='fire'] .veil,
 [data-theme='dark'] .veil {
   --edge: calc(var(--gutter) + min(40vw, 660px));
   display: block;
-  background: linear-gradient(to right, var(--back) var(--edge), transparent calc(var(--edge) + 13vw));
+  background: linear-gradient(to right, var(--back) var(--edge), transparent calc(var(--edge) + 9vw));
   mask-image: linear-gradient(to bottom, transparent, #000 9svh, #000 91svh, transparent 100svh);
 }
 [data-mood='fire'] .veil { --edge: calc(var(--gutter) + min(36vw, 600px)); }
+[data-theme='dark'] .list .veil { --edge: calc(var(--gutter) + min(36vw, 640px)); }
 [data-theme='dark'] .finish .veil { --edge: calc(var(--gutter) + min(31vw, 540px)); }
 [data-theme='light'] [data-mood='fire'] .veil { opacity: var(--heat, 1); }
 [data-theme='dark'] .veil { opacity: 0.94; }
 html:not([data-mode='story']) .veil { mask-image: linear-gradient(to bottom, transparent, #000 14svh); }
+/* Between two scenes in the same light, both veils meet edge to edge: a gap would show as a band that climbs the screen.
+   --seam-top and --seam-end: how much of each end melts away. */
+[data-mode='story'] .veil {
+  --seam-top: 9svh;
+  --seam-end: 9svh;
+  mask-image: linear-gradient(to bottom, transparent, #000 var(--seam-top), #000 calc(100svh - var(--seam-end)), transparent 100svh);
+}
+[data-mode='story'] :is([data-mood='fire'] + [data-mood='fire'], [data-mood='ambient'] + .step[data-mood='ambient']) .veil { --seam-top: 0px; }
+[data-mode='story'] :is([data-mood='fire']:has(+ [data-mood='fire']), [data-mood='ambient']:not(.finish):has(+ [data-mood='ambient'])) .veil { --seam-end: 0px; }
+
+html .act[data-live] .veil { display: none; }
 
 /* ---------- ingredients and ideas ---------- */
 
@@ -294,21 +330,50 @@ details[open] .plus { transform: rotate(45deg); }
     mask-image: linear-gradient(to bottom, transparent, #000 12svh);
   }
   .act { --scene: 50svh; }
+  /* The veil and the text stay below the scene also while their act comes and goes: --gone is how far their frame has scrolled
+     past the top of the screen, and the cut moves the other way. */
+  [data-mode='story'] .veil {
+    --line: calc(var(--scene) - 13svh + var(--gone));
+    top: 0;
+    mask-image:
+      linear-gradient(to bottom, transparent var(--line), #000 calc(var(--line) + 12svh)),
+      linear-gradient(to bottom, transparent, #000 var(--seam-top), #000 calc(100svh - var(--seam-end)), transparent 100svh);
+    mask-composite: intersect;
+  }
 
-  /* The text never climbs over the scene: what does not fit moves up inside its half of the screen while the act advances.
-     --over, from JS, is what does not fit. */
-  [data-mode='story'] .step { view-timeline: --act; min-height: max(var(--h) * 100svh, 100svh + 1.3 * var(--over, 0px)); }
+  /* The text never climbs over the scene. What does not fit in its half of the screen takes two turns: see turnPages() in place.ts.
+     --read, 0..1, is how far the act has gone while its text is pinned. */
+  [data-mode='story'] :is(.step, .list) { view-timeline: --act; }
+  [data-mode='story'] .act[data-pages] { min-height: calc(max(var(--h), 2.2) * 100svh + 1.5 * (var(--first) + var(--second))); }
   [data-mode='story'] .step .frame { top: 0; height: 100svh; }
   [data-mode='story'] .window {
     position: absolute;
     inset: 49svh 0 var(--bar);
     padding: 3svh var(--gutter) 0;
     overflow: clip;
-    mask-image: linear-gradient(to bottom, transparent, #000 3svh);
+    mask-image: linear-gradient(to bottom, transparent max(0px, var(--gone)), #000 calc(max(0px, var(--gone)) + 3svh));
   }
-  [data-mode='story'] .window .text { transform: translateY(calc(-1 * var(--moved, 0) * var(--over, 0px))); }
+  /* The first turn would not fit whole. */
+  [data-tight] .glance { margin-top: 1.8svh; font-size: 1.1875rem; }
+  [data-tight] .time { margin-top: 2.2svh; }
+  [data-tight] .rest { margin-top: 0.35em; font-size: 1.0625rem; }
+  [data-tight] .block .n { margin-bottom: 0.1em; font-size: 1.375rem; }
+  [data-tight] .text > * .fit { --cap: 10svh; font-size: calc(var(--squeeze, 1) * min(100cqi / var(--em), var(--cap))); }
+  [data-pages] .text {
+    --turn: clamp(0, (var(--read) - 0.56) * 12, 1);
+    --up: calc(-1 * clamp(0, (var(--read) - 0.3) * 4.5, 1) * var(--first));
+  }
+  [data-pages] :is(.title, .time, .glance) { translate: 0 var(--up); opacity: calc(1 - 2 * var(--turn)); }
+  [data-pages] .title { opacity: max(var(--keep-title), 1 - 2 * var(--turn)); }
+  [data-pages] .time { opacity: max(var(--keep-time), 1 - 2 * var(--turn)); }
+  /* Out of the screen, not only unseen, until it is its turn: a finger must not find the button. */
+  [data-pages] :is(.detail, .done) {
+    translate: calc(max(0, 1 - 2 * var(--turn)) * 200vw) calc((1 - var(--turn)) * 28px - var(--lift) - clamp(0, (var(--read) - 0.7) * 4, 1) * var(--second));
+    opacity: calc(2 * var(--turn) - 1);
+  }
 
   .column { width: auto; margin: 0 var(--gutter); padding-top: var(--scene); }
+  .under-scene .column { mask-image: linear-gradient(to bottom, transparent var(--cut), #000 calc(var(--cut) + 60px)); }
   .list { --scene: 38svh; }
   .list.ideas { --scene: 54svh; }
   h2 { font-size: clamp(2.2rem, 10.6vw, 5.6rem); }
@@ -326,33 +391,82 @@ details[open] .plus { transform: rotate(45deg); }
   from { --cut: calc(var(--scene) - 60px); }
   to { --cut: calc(100% + var(--scene) - 60px); }
 }
-@property --moved {
+@property --read {
   syntax: '<number>';
   inherits: true;
   initial-value: 0;
 }
+@property --gone {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes pass {
+  entry 0% { --gone: -100svh; }
+  entry 100% { --gone: 0px; }
+  exit 0% { --gone: 0px; }
+  exit 100% { --gone: 100svh; }
+}
+@keyframes above {
+  entry 0% { opacity: 0; }
+  entry 91% { opacity: 0; }
+  entry 100% { opacity: 1; }
+}
 @keyframes read {
-  to { transform: translateY(calc(-1 * var(--over, 0px))); }
+  to { --read: 1; }
+}
+/* The last lines of the list go before the ingredients rise through their place. */
+@keyframes leave {
+  exit 2% { opacity: 1; }
+  exit 16% { opacity: 0; }
 }
 @supports (animation-timeline: view()) {
   @media (orientation: portrait) {
     [data-mode='story'] .window .text {
       animation: read linear both;
       animation-timeline: --act;
-      animation-range: contain 10% contain 85%;
+      animation-range: contain 0% contain 100%;
+    }
+    [data-mode='story'] :is(.veil, .window) {
+      animation: pass linear both;
+      animation-timeline: --act;
+    }
+    /* Shows up above the scene instead of crossing it. */
+    [data-mode='story'] .frame > .time {
+      animation: above linear both;
+      animation-timeline: --act;
     }
     .under-scene .column {
-      mask-image: linear-gradient(to bottom, transparent var(--cut), #000 calc(var(--cut) + 60px));
       animation: pass-below linear both;
       animation-timeline: view();
       /* From the top of the column at the top of the screen, one pixel of mask per pixel of scroll. */
       animation-range: contain 0% cover 100%;
     }
+    [data-mode='story'] .list:not(.ideas) .column {
+      animation: pass-below linear both, leave linear both;
+      animation-timeline: view(), --act;
+      animation-range: contain 0% cover 100%, normal;
+    }
   }
+}
+
+/* A short phone. */
+@media (orientation: portrait) and (max-height: 720px) {
+  .title { font-size: clamp(1.75rem, 8vw, 3rem); }
+  .block .fit { --cap: 10svh; }
+  .glance { font-size: 1.25rem; }
+  .detail { font-size: 1.0625rem; line-height: 1.42; }
+  .text .done { margin-top: 2svh; }
+  [data-tight] .title:not(.block) { font-size: calc(var(--squeeze, 1) * clamp(1.75rem, 8vw, 3rem)); }
+}
+@media (orientation: portrait) and (max-height: 650px) {
+  .detail { font-size: 1rem; line-height: 1.38; }
 }
 
 /* A phone on its side. */
 @media (orientation: landscape) and (max-height: 520px) {
   .hero .word { --line: min(100cqi, 104svh); }
   .intro { margin-top: 12px; }
+  /* The dough reaches the left corner here. */
+  .kicker { left: auto; right: var(--gutter); }
 }

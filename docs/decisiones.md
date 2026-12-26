@@ -54,3 +54,8 @@
 - **Sin barra superior.** Chocaba con el texto al pasar; idioma y tema van en la barra inferior.
 - **Los pasos hechos usan una clave nueva, `steps-done`.** La antigua `done` se lee una vez y no se modifica.
 - **Se retira `src/legacy.js`** (el confeti y las letras que se transformaban al cambiar de idioma). La fase de interfaz decide un cierre propio, con harina.
+- **Los cinco elementos 3D quedan montados y solo se ocultan.** Desmontarlos ahorraría memoria, pero volver atrás costaría un tirón. En 5 recorridos la memoria de JS pasa de 10,4 a 11,3 MB; la de GPU no está medida.
+- **Sin conexión basta la receta en texto.** Ni las imágenes ni el 3D se precachean.
+- **En móvil el texto de cada paso va en dos turnos:** título, tiempo y resumen quietos; después, el detalle. Así el título nunca se corta mientras se lee.
+- **Un único velo tras el texto** (`src/story/shade.ts`) con el color del fondo en cada momento. Con uno por paso se veían rectángulos en oscuro.
+- **Contorno del color del fondo en «PIZZA» y «nevera»** para cumplir AA donde tocan la masa, la harina o las estrellas.
