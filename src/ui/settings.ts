@@ -1,4 +1,5 @@
 import type { Lang } from '../content/recipe';
+import { byKeyboard, EASE_OUT, isStill } from './motion';
 import { keepPlace, paintChrome } from './place';
 import { save } from './storage';
 
@@ -24,36 +25,59 @@ function applyTheme(theme: string): void {
   paintChrome();
 }
 
+/** Runs a change of the whole page as a short transition named after it. A second one takes over from the first. */
+function swap(name: string, change: () => void): ViewTransition {
+  const transition = document.startViewTransition(change);
+  root.dataset['swap'] = name;
+  latest = transition;
+  void transition.finished.catch(() => {}).then(() => { if (latest === transition) delete root.dataset['swap']; });
+  return transition;
+}
+let latest: ViewTransition | undefined;
+
+/** While the page is changing, the browser gives every touch to <html>. The change ends there and then, and the touch goes where it was meant to. */
+function passThrough(event: MouseEvent): void {
+  if (!latest || !root.dataset['swap'] || event.target !== root) return;
+  latest.skipTransition();
+  void latest.finished.catch(() => {}).then(() => document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('a, button, summary')?.click());
+}
+const plain = (event: Event): boolean => !('startViewTransition' in document) || isStill() || byKeyboard(event);
+
 export function setupSettings(): void {
   applyLang(root.lang as Lang);
   applyTheme(root.dataset['theme'] ?? 'light');
+
+  document.addEventListener('click', passThrough);
 
   langLink.addEventListener('click', (event) => {
     if (event.ctrlKey || event.metaKey || event.shiftKey) return;
     event.preventDefault();
     const lang: Lang = root.lang === 'es' ? 'ca' : 'es';
-    keepPlace(() => applyLang(lang));
     save('lang', lang);
+    const change = (): void => keepPlace(() => applyLang(lang));
+    if (plain(event)) change();
+    // The words cross-fade, already in their place.
+    else swap('lang', change).ready.catch(() => {});
   });
 
-  themeButton.addEventListener('click', () => {
+  themeButton.addEventListener('click', (event) => {
     const next = root.dataset['theme'] === 'dark' ? 'light' : 'dark';
     save('theme', next);
-    if (!('startViewTransition' in document) || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (plain(event)) {
+      root.dataset['swap'] = 'theme';
       applyTheme(next);
+      // Painted once without its transitions.
+      requestAnimationFrame(() => requestAnimationFrame(() => delete root.dataset['swap']));
       return;
     }
     const box = themeButton.getBoundingClientRect();
     const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
     const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-    root.classList.add('vt-theme');
-    const transition = document.startViewTransition(() => applyTheme(next));
-    transition.ready
+    swap('theme', () => applyTheme(next)).ready
       .then(() => root.animate(
         { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
-        { duration: 480, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', pseudoElement: '::view-transition-new(root)' },
+        { duration: 300, easing: EASE_OUT, pseudoElement: '::view-transition-new(root)' },
       ))
       .catch(() => {});
-    void transition.finished.finally(() => root.classList.remove('vt-theme'));
   });
 }

@@ -8,6 +8,11 @@ export const ui = {
   language: { ca: 'Español', es: 'Català' },
   darkTheme: { ca: 'Tema fosc', es: 'Tema oscuro' },
   reset: { ca: 'Tornar a començar', es: 'Empezar de nuevo' },
+  undo: { ca: 'Desfer', es: 'Deshacer' },
+  /** After the figure: «3/10 fets». */
+  tally: { ca: 'fets', es: 'hechos' },
+  allDone: { ca: 'Els deu passos, fets. Bon profit!', es: 'Los diez pasos, hechos. ¡Buen provecho!' },
+  cheer: { ca: 'Bon profit!', es: '¡Buen provecho!' },
   cook: { ca: 'Mode cuina', es: 'Modo cocina' },
   close: { ca: 'Tancar', es: 'Cerrar' },
   done: { ca: 'Fet', es: 'Hecho' },

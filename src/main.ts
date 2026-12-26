@@ -1,13 +1,17 @@
 import { registerServiceWorker } from './pwa/register';
 import { setupCook } from './ui/cook';
 import { setupDone } from './ui/done';
+import { setupIdeas } from './ui/ideas';
 import { setupPlace } from './ui/place';
 import { setupSettings } from './ui/settings';
+import { setupSteps } from './ui/steps';
 
 setupSettings();
 setupDone();
 setupCook();
 setupPlace();
+setupSteps();
+setupIdeas();
 registerServiceWorker();
 
 const root = document.documentElement;

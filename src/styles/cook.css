@@ -13,9 +13,23 @@
   background: var(--back);
   color: var(--ink);
   overflow: hidden;
+  /* Not only while open: it keeps its shape on the way out. */
+  flex-direction: column;
+  gap: 8px;
+  /* Comes up whole from the bar, where its button is, and goes back there a little faster. Never see-through: two texts on top
+     of each other cannot be read. */
+  transform: translateY(100%);
+  transition: transform 220ms var(--ease-out), background-color 200ms ease, display 220ms allow-discrete, overlay 220ms allow-discrete;
 }
-.cook[open] { display: flex; flex-direction: column; gap: 8px; }
-.cook::backdrop { background: var(--back); }
+.cook[open] {
+  display: flex;
+  transform: none;
+  transition-duration: 280ms, 200ms, 280ms, 280ms;
+}
+@starting-style {
+  .cook[open] { transform: translateY(100%); }
+}
+.cook::backdrop { background: none; }
 
 .cook header { display: flex; align-items: center; gap: 10px; min-height: 52px; }
 .cook h2 { font-size: clamp(1.15rem, 5vw, 1.35rem); letter-spacing: 0; }
@@ -35,7 +49,9 @@
   border: 2px solid color-mix(in srgb, var(--ink) 65%, transparent);
   border-radius: 14px;
   font: 700 1.35rem/1 var(--display);
+  transition: transform 140ms var(--ease-out), background-color 120ms ease, color 120ms ease;
 }
+.numbers button:active { transform: scale(0.95); }
 .numbers .tick { display: none; width: 20px; height: 20px; stroke-width: 3.4; }
 .numbers [data-ready] .tick { display: block; }
 .numbers [aria-current] { border-color: var(--ink); background: var(--ink); color: var(--back); }
@@ -45,7 +61,7 @@
   min-height: 0;
   margin: 0 -14px;
   padding: 2.4dvh 14px;
-  overflow-y: auto;
+  overflow: hidden auto;
   overscroll-behavior: contain;
   container-type: inline-size;
 }
@@ -72,13 +88,27 @@
   font-size: 1.25rem;
   font-weight: 700;
 }
-.cook footer .done { gap: 4px; }
+.cook footer .done { grid-template-columns: 26px auto; gap: 6px; }
+.cook footer .done .shape { width: 26px; height: 26px; }
 .cook footer [aria-disabled='true'] { border-style: dashed; cursor: default; }
-.cook footer button:not([aria-disabled='true']):active { transform: scale(0.98); }
+.cook footer button { transition: transform 140ms var(--ease-out), background-color 160ms ease, color 160ms ease; }
+.cook footer button:not([aria-disabled='true']):active { transform: scale(0.97); }
+
+@media (hover: hover) and (pointer: fine) {
+  .numbers button:not([aria-current]):hover,
+  .cook footer button:not([aria-disabled='true'], [aria-pressed='true']):hover { background: color-mix(in srgb, var(--ink) 12%, transparent); }
+}
 
 @media (max-height: 560px) {
   .numbers { grid-template-columns: repeat(10, 1fr); }
   .numbers button { min-height: 44px; }
   .numbers .tick { display: none !important; }
   .cook footer button { min-height: 52px; }
+}
+@media (max-width: 359px) {
+  .cook header { gap: 8px; }
+  .cook :is(h2, .tally) { font-size: 1rem; }
+  .cook footer { grid-template-columns: 1fr 1.1fr 1fr; gap: 6px; }
+  .cook footer button { padding: 0 2px; font-size: 1.0625rem; }
+  .cook footer .done { grid-template-columns: 22px auto; gap: 4px; }
 }

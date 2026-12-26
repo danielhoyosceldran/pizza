@@ -73,3 +73,19 @@ El móvil baja de 100 a 91–93 frente a la maqueta sin 3D. Está justificado: e
 Máximo del recorrido, medido por el agente en la primera ronda: 39 llamadas y 101.798 triángulos.
 
 **Pendiente:** al hacer scroll nada más cargar hay tirones de 52–72 ms en escritorio y de 50–177 ms en móvil emulado, más uno de 455 ms (medido por el agente).
+
+## Interfaz y microanimaciones
+
+Mismas condiciones que la tabla anterior.
+
+| Recorrido completo, ida y vuelta en 20 s | fps | p95 | Máximo | Fotogramas > 50 ms |
+|---|---|---|---|---|
+| 1440×900, oscuro | 57,0 | 18,1 ms | 18,8 ms | 0 |
+| Móvil emulado 390×844, CPU ×4, claro | 56,6 | 18,1 ms | 70,1 ms | 1 |
+
+| Lighthouse local | Rendimiento | Accesibilidad | LCP | CLS | TBT | Peso |
+|---|---|---|---|---|---|---|
+| Móvil simulado, 3 pasadas | 92–94 | 100 | 0,76–0,93 s | 0 | 297–357 ms | 416 KB |
+| Escritorio, 1 pasada | 100 | 100 | 0,27 s | 0 | 0 ms | 469 KB |
+
+**Pendiente:** un tirón aislado de 70 ms en móvil emulado, y una pausa de unos 250 ms la primera vez que se marca un paso (medida por el agente, anterior a esta fase).

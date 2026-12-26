@@ -1,5 +1,6 @@
 import type { StepId } from '../content/recipe';
 import { firstPending, isDone, onDone, STEPS, toggleDone } from './done';
+import { byKeyboard, EASE_OUT, isStill } from './motion';
 import { currentAct, jumpTo, paintChrome } from './place';
 
 const dialog = document.querySelector<HTMLDialogElement>('#cook')!;
@@ -19,11 +20,15 @@ function copy(from: string, selector: string): Element[] {
   });
 }
 
-function show(id: StepId): void {
+/** The text is there and can be read from the first frame: only its place moves, from the side it comes from. */
+function show(id: StepId, moving = false): void {
+  const index = STEPS.indexOf(id), side = Math.sign(index - STEPS.indexOf(step));
   step = id;
-  const index = STEPS.indexOf(id);
   dialog.dataset['mood'] = document.getElementById(id)!.dataset['mood'];
-  sheet.replaceChildren(...copy(id, '.time'), ...copy(id, '.title, .glance, .detail'), ...(id === 'bake2' ? copy('finish', '.title, .glance') : []));
+  const leaf = document.createElement('div');
+  leaf.append(...copy(id, '.time'), ...copy(id, '.title, .glance, .detail'), ...(id === 'bake2' ? copy('finish', '.title, .glance') : []));
+  sheet.replaceChildren(leaf);
+  if (moving && side && !isStill()) leaf.animate({ transform: [`translateX(${side * 36}px)`, 'none'] }, { duration: 220, easing: EASE_OUT });
   sheet.scrollTop = 0;
   for (const number of numbers) {
     if (number.dataset['go'] === id) number.setAttribute('aria-current', 'step');
@@ -38,9 +43,9 @@ function show(id: StepId): void {
 
 const renderDone = (): void => done.setAttribute('aria-pressed', String(isDone(step)));
 
-function move(by: number): void {
+function move(by: number, moving: boolean): void {
   const id = STEPS[STEPS.indexOf(step) + by];
-  if (id) show(id);
+  if (id) show(id, moving);
 }
 
 let lock: WakeLockSentinel | null = null;
@@ -74,14 +79,14 @@ export function setupCook(): void {
     if (step !== opened) jumpTo(step);
     paintChrome();
   });
-  previous.addEventListener('click', () => move(-1));
-  next.addEventListener('click', () => move(1));
-  done.addEventListener('click', () => toggleDone(step));
-  for (const number of numbers) number.addEventListener('click', () => show(number.dataset['go'] as StepId));
+  previous.addEventListener('click', (event) => move(-1, !byKeyboard(event)));
+  next.addEventListener('click', (event) => move(1, !byKeyboard(event)));
+  done.addEventListener('click', () => toggleDone(step, done));
+  for (const number of numbers) number.addEventListener('click', (event) => show(number.dataset['go'] as StepId, !byKeyboard(event)));
   dialog.addEventListener('keydown', (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
-    if (event.key === 'ArrowRight') move(1);
-    else if (event.key === 'ArrowLeft') move(-1);
+    if (event.key === 'ArrowRight') move(1, false);
+    else if (event.key === 'ArrowLeft') move(-1, false);
     else return;
     event.preventDefault();
   });

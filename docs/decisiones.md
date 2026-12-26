@@ -59,3 +59,7 @@
 - **En móvil el texto de cada paso va en dos turnos:** título, tiempo y resumen quietos; después, el detalle. Así el título nunca se corta mientras se lee.
 - **Un único velo tras el texto** (`src/story/shade.ts`) con el color del fondo en cada momento. Con uno por paso se veían rectángulos en oscuro.
 - **Contorno del color del fondo en «PIZZA» y «nevera»** para cumplir AA donde tocan la masa, la harina o las estrellas.
+- **Al completar los 10 pasos, una nube de harina con «Bon profit!» / «¡Buen provecho!»** sustituye al confeti. Dura unos 3 s, no bloquea nada y solo se repite tras reiniciar.
+- **En móvil, el paso actual de la barra abre la lista completa.** En escritorio todos los pasos están siempre a la vista.
+- **El teclado no dispara animaciones** en el modo cocina ni al cambiar idioma o tema.
+- **Icono nuevo: la margarita de la escena 3D sobre el rosa de la paleta.** La descarga para uso sin conexión sube de 239 a 420 KB.

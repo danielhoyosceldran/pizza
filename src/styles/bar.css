@@ -1,4 +1,5 @@
 .bar {
+  --inset: max(12px, var(--gutter) - 12px);
   position: fixed;
   z-index: 3;
   inset: auto 0 0;
@@ -6,7 +7,7 @@
   align-items: stretch;
   gap: 20px;
   height: var(--bar);
-  padding: 0 max(12px, var(--gutter) - 12px) var(--safe);
+  padding: 0 var(--inset) var(--safe);
   background: var(--floor);
   color: var(--ink);
   transition: background-color 300ms ease, color 300ms ease;
@@ -18,32 +19,55 @@
   height: 1px;
   background: color-mix(in srgb, var(--ink) 40%, transparent);
 }
+/* How far the reading has gone. It ends over the current step. */
+.ride {
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  height: 4px;
+  background: var(--ink);
+  transform: scaleX(0);
+  transform-origin: 0 0;
+  pointer-events: none;
+}
 
-.bar ol { display: flex; flex: 1; min-width: 0; }
-.bar li { flex: 1; min-width: 44px; }
-.bar li.part { flex: 0 0 auto; }
-.bar li a {
+.steps { display: flex; flex: 1; min-width: 0; }
+.steps ol { display: flex; flex: 1; min-width: 0; }
+.steps li { position: relative; flex: 1; min-width: 44px; }
+.steps li.part { flex: 0 0 auto; }
+.steps a {
   position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
   height: 100%;
-  padding: 0 8px;
+  padding: 0 14px;
   color: inherit;
   font: 700 1.0625rem/1 var(--display);
   text-decoration: none;
 }
-.bar .shape { width: 30px; height: 19px; }
-.bar .now { display: none; }
+.bar .shape { width: 30px; height: 19px; transition: fill 160ms ease; }
 .bar li[data-ready] .shape { fill: currentColor; }
-.bar a[aria-current]::before {
+/* The current step is printed in ink, like in the cooking mode. */
+.steps a::before {
   content: '';
   position: absolute;
-  inset: 0 6px auto;
-  height: 5px;
-  background: var(--ink);
+  z-index: -1;
+  inset: 11px 6px 9px;
+  border-radius: 12px;
+  transition: transform 140ms var(--ease-out);
 }
+.steps a[aria-current] { color: var(--floor); }
+.steps a[aria-current]::before { background: var(--ink); }
+.steps a:active::before { transform: scale(0.94); }
+.steps a:not([aria-current]):active::before { background: color-mix(in srgb, var(--ink) 12%, transparent); }
+.steps a:focus-visible { outline: none; }
+.steps a:focus-visible::before { outline: 3px solid var(--ink); outline-offset: 2px; }
+.steps :is(.now, .tick, .score) { display: none; }
+
+.here { display: none; }
 
 .tools { display: flex; align-items: center; gap: 4px; }
 .tool {
@@ -59,6 +83,8 @@
 }
 .tool svg { width: 25px; height: 25px; }
 .tool .half { fill: currentColor; stroke: none; }
+#theme svg { transition: transform 300ms var(--ease-out); }
+[data-theme='dark'] #theme svg { transform: rotate(180deg); }
 .cook-open {
   min-height: 48px;
   margin-left: 8px;
@@ -73,42 +99,143 @@
 .tool:active,
 .cook-open:active { transform: scale(0.95); }
 
+.scrim {
+  position: fixed;
+  z-index: 2;
+  inset: 0;
+  background: rgb(26 5 8 / 0.4);
+  opacity: 0;
+  visibility: hidden;
+  touch-action: none;
+  transition: opacity 160ms ease, visibility 160ms;
+}
+.scrim[data-open] { opacity: 1; visibility: visible; }
+
 @media (hover: hover) and (pointer: fine) {
-  .bar li a:hover,
+  .steps a:not([aria-current]):hover::before,
   .tool:hover { background: color-mix(in srgb, var(--ink) 12%, transparent); }
 }
 
-@media (max-width: 1179px) {
-  .bar { gap: 8px; padding-inline: 12px; }
-  .bar li a { gap: 4px; padding: 0 4px; }
-  .bar .part { display: none; }
+/* From here on the ten steps fit in the bar, by their number. The name shows up over the one being pointed at. */
+@media (min-width: 768px) {
+  .steps li:not(.part) .name {
+    position: absolute;
+    z-index: 2;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    padding: 9px 13px;
+    border-radius: 10px;
+    background: var(--ink);
+    color: var(--floor);
+    font: 650 1rem/1.2 var(--text);
+    white-space: nowrap;
+    opacity: 0;
+    translate: -50% 0;
+    transform: translateY(4px);
+    pointer-events: none;
+    transition: transform 125ms var(--ease-out), opacity 125ms ease;
+  }
+  .steps li:nth-child(-n + 4) .name { left: 6px; translate: none; }
+  .steps a:focus-visible .name { opacity: 1; transform: none; }
+  /* Not while the pointer is only passing by. */
+  @media (hover: hover) and (pointer: fine) {
+    .steps a:hover .name { opacity: 1; transform: none; transition-delay: 250ms; }
+    .steps ol:hover:has(a:hover) a:focus-visible:not(:hover) .name { opacity: 0; }
+  }
+}
+@media (max-width: 1279px) {
+  .bar { --inset: max(12px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); gap: 8px; }
+  .steps a { gap: 4px; padding: 0 4px; }
+  .steps .part { display: none; }
 }
 @media (max-width: 1023px) {
-  .bar li a { flex-direction: column; }
+  .steps a { flex-direction: column; }
   .bar .shape { width: 26px; height: 16px; }
 }
-@media (max-width: 1023px) and (orientation: landscape) {
-  .bar .shape { display: none; }
-  .bar li { min-width: 30px; }
-}
 
-/* On a phone only the current step fits, with its time. */
+/* On a phone the bar shows the current step, and the list of all of them comes up from it. */
 @media (max-width: 767px) {
-  .bar li { display: none; flex: 1; }
-  html:not(.js) .bar .part,
-  .bar li:has([aria-current]),
-  .bar .part:has([aria-current]) { display: block; }
-  .bar li a { flex-direction: row; justify-content: flex-start; gap: 9px; padding: 0 8px; }
-  .bar .shape { display: block; flex: none; width: 34px; height: 21px; }
-  .bar .now { display: block; overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
-  .bar .now { font-stretch: 80%; }
-  .bar .label { font-stretch: 88%; }
-  .cook-open { margin-left: 2px; padding: 0 16px; }
+  .js .here {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    gap: 4px;
+    min-width: 0;
+    padding: 0 2px 0 8px;
+    font: 700 1.0625rem/1 var(--display);
+  }
+  .place { display: flex; align-items: center; gap: 7px; min-width: 0; }
+  .place :is(.shape, .tick) { display: none; }
+  /* Only heard: there is no room for it. */
+  .place .name,
+  html:not(.js) .steps .name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .place .label { overflow: hidden; font-stretch: 75%; text-overflow: ellipsis; white-space: nowrap; }
+  .place .now { overflow: hidden; font-weight: 500; font-stretch: 66%; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+  .here svg { flex: none; width: 18px; height: 18px; stroke-width: 2.8; }
+  .up { transition: transform 200ms var(--ease-out); }
+  [aria-expanded='true'] .up { transform: scaleY(-1); }
+  .here { transition: transform 140ms var(--ease-out); }
+  .here:active { transform: scale(0.96); }
+  .here:focus-visible { outline-offset: -7px; border-radius: 12px; }
+
+  .js .steps {
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    left: 0;
+    display: block;
+    max-height: calc(100dvh - var(--bar) - max(12px, env(safe-area-inset-top, 0px)));
+    padding: 8px var(--inset) 6px;
+    border-radius: 20px 20px 0 0;
+    background: var(--floor);
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    /* Comes up from behind the bar: what is still below its edge is cut off. */
+    visibility: hidden;
+    transform: translateY(100%);
+    clip-path: inset(0 0 100%);
+    transition: transform 180ms var(--ease-out), clip-path 180ms var(--ease-out), visibility 180ms, background-color 300ms ease;
+  }
+  .js [data-open] .steps { visibility: visible; transform: none; clip-path: inset(0); transition-duration: 240ms, 240ms, 0s, 300ms; }
+  .js .steps ol { display: block; }
+  .js .steps .part { display: block; }
+  .js .steps a {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 10px;
+    height: auto;
+    min-height: 48px;
+    padding: 6px 12px;
+    line-height: 1.15;
+  }
+  .js .steps a::before { inset: 1px 0; }
+  .js .steps .shape { flex: none; width: 30px; height: 19px; }
+  .js .steps .n { flex: none; width: 1.3em; text-align: right; }
+  .js .steps .name { flex: 1; font-family: var(--text); font-size: 1rem; font-weight: 650; }
+  .js .steps .now:not(.same) { display: block; font-weight: 500; font-stretch: 80%; white-space: nowrap; }
+  .js .steps .tick { display: block; flex: none; width: 20px; height: 20px; stroke-width: 3.2; visibility: hidden; }
+  .js .steps [data-ready] .tick { visibility: visible; }
+  .js .steps .score { display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 0 12px; }
+
+  /* Without scripts nothing opens: the numbers slide in the bar itself. */
+  html:not(.js) .steps ol { overflow-x: auto; }
+  html:not(.js) .steps li { flex: 0 0 auto; }
+  html:not(.js) .steps .part { display: block; }
+
+  .bar { gap: 4px; }
+  .tools { gap: 2px; }
+  .cook-open { margin-left: 2px; padding: 0 14px; }
   .tool { width: 44px; }
 }
-@media (max-width: 479px) {
-  .bar .shape { display: none; }
+/* A phone on its side: low and wide. */
+@media (max-width: 767px) and (orientation: landscape) {
+  .js .steps ol { columns: 2; column-gap: 12px; }
+  .js .steps li { break-inside: avoid; }
 }
 @media (max-width: 379px) {
-  .bar .label { font-size: 0.9375rem; font-stretch: 70%; }
+  .bar { gap: 0; --inset: 8px; }
+  .place .label { font-size: 0.9375rem; font-stretch: 56%; }
+  .place .now { font-size: 0.9375rem; font-stretch: 56%; }
+  .js .here { gap: 2px; padding: 0 0 0 4px; }
+  .cook-open { padding: 0 10px; }
 }

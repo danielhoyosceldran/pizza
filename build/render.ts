@@ -57,6 +57,7 @@ function hero(act: Act): string {
 <p class="lede">${t(lede)}</p>
 <ul class="meta">${meta.map(({ value, label }) => `<li><b>${t(value)}</b> ${t(label)}</li>`).join('')}</ul>
 </div>
+<svg class="hint" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>
 </div>`);
 }
 
@@ -139,24 +140,38 @@ function ideas(act: Act): string {
 <h2 id="ideas-title">${t(recipe.ideasTitle)}</h2>
 ${recipe.ideas.map((idea, i) => `<details name="idea" data-idea="${i}">
 <summary>${t(idea.title)}<svg class="plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M12 4v16"/></svg></summary>
-<div class="idea"><p class="with">${t(idea.ingredients)}</p><p>${t(idea.method)}</p></div>
+<div class="fold"><div class="idea"><p class="with">${t(idea.ingredients)}</p><p>${t(idea.method)}</p></div></div>
 </details>`).join('\n')}
 <footer>
 <p>${t(recipe.footer)}</p>
-<button type="button" class="plain" data-reset hidden>${t(ui.reset)}</button>
+${score()}
 </footer>
 </div>`);
 }
 
+/** How many steps are done, with the way to start again and to take that back. */
+const score = (): string => `<div class="score needs-js"><span><span data-tally>0</span>/${recipe.steps.length} ${t(ui.tally)}</span>${restart}</div>`;
+const restart = `<button type="button" class="plain" data-reset hidden>${t(ui.reset)}</button><button type="button" class="plain" data-undo hidden>${t(ui.undo)}</button>`;
+/** Only heard, and only once the step is done. */
+const ready = `<span class="sr ready">, ${t(ui.done)}</span>`;
+
 function bar(): string {
-  const link = (id: string, inner: string, extra = ''): string => `<li${extra}><a href="#${id}">${inner}</a></li>`;
+  const link = (id: string, inner: string, extra: string): string => `<li${extra}><a href="#${id}">${inner}</a></li>`;
+  const ingredientsLabel = `<span class="label">${t(recipe.ingredients.title)}</span>`;
+  const time = (s: Step): string => (s.time.ca ? `<span class="now" aria-hidden="true">${both((lang) => esc(s.time[lang].split(/ · | \/ /)[0]!))}</span>` : `<span class="now same" aria-hidden="true">${both((lang) => esc(s.title[lang].split(' ')[0]!))}</span>`);
   return `
+<div class="scrim" aria-hidden="true"></div>
 <nav class="bar" data-mood="ambient" aria-labelledby="bar-title"><span class="sr" id="bar-title">${t(ui.sections)}</span>
+<i class="ride" aria-hidden="true"></i>
+<button type="button" class="here needs-js" id="steps-open" aria-expanded="false" aria-controls="steps-list">${sr(`${t(ui.sections)}: `)}<span class="place">${ingredientsLabel}</span><svg class="up" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg></button>
+<div class="steps" id="steps-list">
 <ol>
-${link('ingredients', `<span class="label">${t(recipe.ingredients.title)}</span>`, ' class="part"')}
-${recipe.steps.map((s) => link(s.id, `${silhouette(s.id)}<span class="n">${s.n}</span>${sr(t(s.title))}<span class="now" aria-hidden="true">${s.time.ca ? both((lang) => esc(s.time[lang].split(/ · | \/ /)[0]!)) : t(s.title)}</span>`, ` data-step="${s.id}"`)).join('\n')}
+${link('ingredients', ingredientsLabel, ' class="part"')}
+${recipe.steps.map((s) => link(s.id, `${silhouette(s.id)}<span class="n">${s.n}</span> <span class="name">${t(s.title)}</span>${time(s)}${ready}${TICK}`, ` data-step="${s.id}"`)).join('\n')}
 ${link('ideas', `<span class="label">${t(recipe.ideasTitle)}</span>`, ' class="part"')}
 </ol>
+${score()}
+</div>
 <div class="tools">
 <a class="tool" id="lang" href="%LANG_HREF%"><span aria-hidden="true">${both((lang) => (lang === 'ca' ? 'ES' : 'CA'))}</span>${sr(t(ui.language))}</a>
 <button type="button" class="tool needs-js" id="theme" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path class="half" d="M12 3.5a8.5 8.5 0 0 1 0 17z"/></svg>${sr(t(ui.darkTheme))}</button>
@@ -165,21 +180,28 @@ ${link('ideas', `<span class="label">${t(recipe.ideasTitle)}</span>`, ' class="p
 </nav>`;
 }
 
+/** Said aloud when the ten steps are done. One in the page and one in the dialog, which silences everything outside it. */
+const news = `<p class="sr" role="status" data-news data-ca="${esc(ui.allDone.ca)}" data-es="${esc(ui.allDone.es)}"></p>`;
+/** Shown once, over whatever is on the screen: see src/ui/flour.ts. */
+const cheer = (): string => `
+<div class="cheer" id="cheer" aria-hidden="true" hidden><canvas></canvas><p>${both((lang) => ui.cheer[lang].split(' ').map((word) => `<b>${esc(word)}</b>`).join(' '))}</p></div>${news}`;
+
 const cook = (): string => `
 <dialog id="cook" class="cook" data-mood="ambient" aria-labelledby="cook-title">
 <header>
 <h2 id="cook-title">${t(recipe.stepsTitle)}</h2>
 <p class="tally"><span data-tally>0</span>/${recipe.steps.length}</p>
-<button type="button" class="plain" data-reset hidden>${t(ui.reset)}</button>
+${restart}
 <button type="button" class="tool" id="cook-close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>${sr(t(ui.close))}</button>
 </header>
-<ol class="numbers">${recipe.steps.map((s) => `<li><button type="button" data-go="${s.id}">${s.n}${sr(` ${t(s.title)}`)}${TICK}</button></li>`).join('')}</ol>
-<div class="sheet" tabindex="-1" aria-live="polite"></div>
+<ol class="numbers">${recipe.steps.map((s) => `<li><button type="button" data-go="${s.id}">${s.n}${sr(` ${t(s.title)}`)}${ready}${TICK}</button></li>`).join('')}</ol>
+<div class="sheet" tabindex="0" role="region" aria-labelledby="cook-title" aria-live="polite"></div>
 <footer>
 <button type="button" id="cook-previous">${t(ui.previous)}</button>
-<button type="button" id="cook-done" class="done" aria-pressed="false">${TICK}<span>${t(ui.done)}</span></button>
+<button type="button" id="cook-done" class="done" aria-pressed="false"><svg class="shape" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/></svg>${TICK}<span>${t(ui.done)}</span></button>
 <button type="button" id="cook-next">${t(ui.next)}</button>
 </footer>
+${news}
 </dialog>`;
 
 export function renderBody(): string {
@@ -189,7 +211,7 @@ export function renderBody(): string {
 <a class="skip" href="#ingredients">${t(ui.skip)}</a>
 <main>${hero(act('hero'))}${ingredients(act('ingredients'))}
 <h2 class="sr" id="steps">${t(recipe.stepsTitle)}</h2>${steps.map(step).join('')}${finish(act('finish'))}${ideas(act('ideas'))}
-</main>${bar()}${cook()}`;
+</main>${bar()}${cook()}${cheer()}`;
 }
 
 export function renderHead(lang: Lang): string {

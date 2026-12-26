@@ -15,6 +15,7 @@ const portrait = matchMedia('(orientation: portrait)');
 const drivenByCss = CSS.supports('animation-timeline: view()');
 const links = [...document.querySelectorAll<HTMLAnchorElement>('.bar ol a')];
 const bar = document.querySelector<HTMLElement>('.bar')!;
+const ride = bar.querySelector<HTMLElement>('.ride')!;
 const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!;
 
 const idOf = (section: HTMLElement): ActId => section.dataset['act'] as ActId;
@@ -61,6 +62,50 @@ function progress(section: HTMLElement): number {
   return room > 0 ? Math.min(1, Math.max(0, -section.getBoundingClientRect().top / room)) : 0;
 }
 
+/** Left edge of each item of the bar, 0..1 of its width, and the end of the last one. */
+let marks: number[] = [];
+function measureBar(): void {
+  const items = links.map((link) => link.parentElement!), width = bar.offsetWidth;
+  // On a phone the steps are in a list apart, and each one gets the same share of the line.
+  if (width < 768) return void (marks = Array.from({ length: items.length + 1 }, (_, i) => i / items.length));
+  marks = [];
+  let edge = 0;
+  // Some widths leave out the parts that are not steps: those take no room.
+  for (const item of items) {
+    marks.push(item.offsetWidth && marks.length ? item.offsetLeft / width : edge);
+    if (item.offsetWidth) edge = (item.offsetLeft + item.offsetWidth) / width;
+  }
+  marks.push(edge);
+}
+
+/** The line over the bar grows with the scroll and ends over the step that is being read. */
+function drawRide(act: HTMLElement): void {
+  const box = act.getBoundingClientRect(), id = idOf(act), middle = innerHeight / 2;
+  const first = act === sections[0], last = act === sections.at(-1);
+  // The middle of the screen goes neither over the start of the page nor past its end.
+  const gone = first ? -box.top / Math.max(1, box.height - middle) : (middle - box.top) / Math.max(1, last ? box.height - middle : box.height);
+  let part = Math.min(1, Math.max(0, gone));
+  // The title shares the item of the ingredients, and the last touch the one of the second bake.
+  if (id === 'hero') part /= 2;
+  else if (id === 'ingredients') part = (1 + part) / 2;
+  else if (id === 'finish') part = 0.8 + 0.2 * part;
+  else if (id === 'bake2') part *= 0.8;
+  const i = links.findIndex((link) => link.hash === `#${itemOf(id)}`);
+  const from = marks[i] ?? 0, to = marks[i + 1] ?? from;
+  ride.style.transform = `scaleX(${(from + (to - from) * part).toFixed(4)})`;
+}
+
+/** The item of the bar that stands for an act. */
+const itemOf = (act: ActId): ActId => (act === 'hero' ? 'ingredients' : act === 'finish' ? 'bake2' : act);
+
+const followers = new Set<(link: HTMLAnchorElement) => void>();
+/** Called with the current item of the bar, now and whenever it changes. */
+export function onPlace(listener: (link: HTMLAnchorElement) => void): void {
+  followers.add(listener);
+  const link = links.find((other) => other.hasAttribute('aria-current'));
+  if (link) listener(link);
+}
+
 let shown = '';
 function update(): void {
   // Same range as the CSS animation, for browsers without scroll timelines.
@@ -76,15 +121,19 @@ function update(): void {
   }
   if (root.dataset['stage'] !== 'live') estimateMood();
   bar.dataset['mood'] = moodOf(at(0.95));
-  const act = currentAct();
+  if (scrollY > 8) root.dataset['begun'] = '';
+  const current = at(0.5), act = idOf(current);
+  drawRide(current);
   if (act === shown) return;
   if (shown && act !== landed) landed = undefined;
   shown = act;
   paintChrome();
-  const target = act === 'hero' ? 'ingredients' : act === 'finish' ? 'bake2' : act;
   for (const link of links) {
-    if (link.hash === `#${target}`) link.setAttribute('aria-current', 'true');
-    else link.removeAttribute('aria-current');
+    if (link.hash !== `#${itemOf(act)}`) link.removeAttribute('aria-current');
+    else {
+      link.setAttribute('aria-current', link.parentElement!.dataset['step'] ? 'step' : 'true');
+      for (const listener of followers) listener(link);
+    }
   }
 }
 
@@ -134,6 +183,7 @@ function measureFrames(): void {
   for (const [frame, height] of [...document.querySelectorAll<HTMLElement>('.frame')].map((frame) => [frame, frame.offsetHeight] as const)) {
     frame.style.setProperty('--frame', `${height}px`);
   }
+  measureBar();
   turnPages();
 }
 
