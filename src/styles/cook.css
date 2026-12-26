@@ -1,0 +1,84 @@
+/* To be read from an arm's length with floury hands: no 3D, no motion. */
+.cook {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: max(8px, env(safe-area-inset-top, 0px)) max(var(--pad), env(safe-area-inset-right, 0px)) max(12px, var(--safe)) max(var(--pad), env(safe-area-inset-left, 0px));
+  --pad: clamp(16px, 4vw, 72px);
+  border: 0;
+  background: var(--back);
+  color: var(--ink);
+  overflow: hidden;
+}
+.cook[open] { display: flex; flex-direction: column; gap: 8px; }
+.cook::backdrop { background: var(--back); }
+
+.cook header { display: flex; align-items: center; gap: 10px; min-height: 52px; }
+.cook h2 { font-size: clamp(1.15rem, 5vw, 1.35rem); letter-spacing: 0; }
+.tally { font: 500 clamp(1.15rem, 5vw, 1.35rem)/1 var(--display); font-variant-numeric: tabular-nums; }
+.cook header .plain { margin-left: auto; font-size: clamp(0.95rem, 4.1vw, 1.125rem); line-height: 1.15; }
+.cook #cook-close { flex: none; margin: 0 -10px 0 0; }
+.cook header .plain[hidden] + #cook-close { margin-left: auto; }
+
+.numbers { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.numbers button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 52px;
+  border: 2px solid color-mix(in srgb, var(--ink) 65%, transparent);
+  border-radius: 14px;
+  font: 700 1.35rem/1 var(--display);
+}
+.numbers .tick { display: none; width: 20px; height: 20px; stroke-width: 3.4; }
+.numbers [data-ready] .tick { display: block; }
+.numbers [aria-current] { border-color: var(--ink); background: var(--ink); color: var(--back); }
+
+.sheet {
+  flex: 1;
+  min-height: 0;
+  margin: 0 -14px;
+  padding: 2.4dvh 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  container-type: inline-size;
+}
+.sheet:focus { outline: none; }
+.sheet:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
+.sheet .title { display: block; font-size: clamp(1.9rem, 4.6vw, 3.6rem); text-transform: none; letter-spacing: -0.015em; }
+.sheet .title :is(.n, .fit) { display: inline; margin: 0; font-size: inherit; line-height: inherit; white-space: normal; }
+.sheet .title .fit { --w: 112; --b: 850; }
+.sheet .title ~ .title { margin-top: 4dvh; }
+.sheet .title ~ .title + .glance > span { display: block; }
+.sheet .title ~ .title + .glance > span::first-letter { text-transform: uppercase; }
+.sheet .time { margin: 0 0 2.4dvh; }
+.sheet .time .fit { --cap: 15dvh; }
+.sheet .rest { font-size: clamp(1.3rem, 2.4vw, 2rem); }
+.sheet .glance { margin-top: 1.8dvh; max-width: 30em; font-size: clamp(1.625rem, 3vw, 2.125rem); }
+.sheet .detail { margin-top: 1.8dvh; max-width: 38em; font-size: clamp(1.25rem, 2vw, 1.6rem); }
+
+.cook footer { display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 8px; }
+.cook footer button {
+  min-height: 68px;
+  padding: 0 8px;
+  border: 2px solid var(--ink);
+  border-radius: 18px;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.cook footer .done { gap: 4px; }
+.cook footer [aria-disabled='true'] { border-style: dashed; cursor: default; }
+.cook footer button:not([aria-disabled='true']):active { transform: scale(0.98); }
+
+@media (max-height: 560px) {
+  .numbers { grid-template-columns: repeat(10, 1fr); }
+  .numbers button { min-height: 44px; }
+  .numbers .tick { display: none !important; }
+  .cook footer button { min-height: 52px; }
+}

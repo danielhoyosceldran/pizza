@@ -1,6 +1,6 @@
 import { cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from 'workbox-precaching';
 import { NavigationRoute, registerRoute } from 'workbox-routing';
-import { CacheFirst, StaleWhileRevalidate } from 'workbox-strategies';
+import { CacheFirst } from 'workbox-strategies';
 import { ExpirationPlugin } from 'workbox-expiration';
 
 declare const self: ServiceWorkerGlobalScope & {
@@ -15,7 +15,8 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
       const legacy = (await caches.keys()).filter((key) => key.startsWith(LEGACY_PREFIX));
-      await Promise.all(legacy.map((key) => caches.delete(key)));
+      // pizza-fonts held the Google Fonts files; the fonts are now part of the site.
+      await Promise.all([...legacy, 'pizza-fonts'].map((key) => caches.delete(key)));
       await self.clients.claim();
       if (!legacy.length) return;
       // Open pages came from the old cache: reload them once into the current site.
@@ -30,12 +31,7 @@ cleanupOutdatedCaches();
 precacheAndRoute(self.__WB_MANIFEST);
 registerRoute(new NavigationRoute(createHandlerBoundToURL('index.html')));
 
-registerRoute(
-  ({ url }) => url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com',
-  new StaleWhileRevalidate({ cacheName: 'pizza-fonts' }),
-);
-
-// 3D code and assets are heavy: cached on first use, never precached.
+// Stills, 3D code and assets are heavy: cached on first use, never precached.
 registerRoute(
   ({ url, sameOrigin }) => sameOrigin && url.pathname.includes('/assets/'),
   new CacheFirst({ cacheName: 'pizza-assets', plugins: [new ExpirationPlugin({ maxEntries: 80 })] }),

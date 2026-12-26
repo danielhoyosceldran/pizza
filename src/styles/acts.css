@@ -1,0 +1,358 @@
+.stage {
+  position: fixed;
+  z-index: -1;
+  inset: 0 0 auto;
+  /* The small viewport: the canvas must not resize when the phone hides its address bar. */
+  height: 100svh;
+}
+.stage > canvas { display: block; width: 100%; height: 100%; }
+
+.act {
+  position: relative;
+  isolation: isolate;
+  color: var(--ink);
+}
+
+/* flow: without the fixed backdrop, each scene paints its own light. */
+html:not([data-mode='story']) .backdrop { display: none; }
+html:not([data-mode='story']) .act {
+  background:
+    radial-gradient(ellipse 46% 34svh at 68% 50svh, var(--spot), transparent),
+    linear-gradient(to bottom, var(--from, var(--back)), var(--back) 14svh);
+}
+.act[data-from='ambient'] { --from: var(--ambient-bg); }
+.act[data-from='cold'] { --from: var(--cold-bg); }
+.act[data-from='fire'] { --from: var(--fire-bg); }
+
+/* story: tall scenes with the text pinned. A frame taller than the screen (--frame, from JS) scrolls to its end first. */
+[data-mode='story'] .act { min-height: calc(var(--h) * 100svh); }
+[data-mode='story'] .frame {
+  position: sticky;
+  top: min(0px, 100svh - var(--frame, 0px));
+}
+
+.frame {
+  position: relative;
+  display: grid;
+  align-content: center;
+  min-height: 100svh;
+  padding: 5svh var(--gutter) calc(var(--bar) + 4svh);
+  overflow: clip;
+}
+
+/* ---------- the still that stands for the 3D scene ---------- */
+
+.still {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: 100svh;
+  overflow: clip;
+  pointer-events: none;
+}
+.still img {
+  position: absolute;
+  left: calc(50% + var(--ax) * (50vw - 106.67svh));
+  width: auto;
+  max-width: none;
+  height: 100%;
+  transform: translateX(-50%);
+}
+.behind { position: absolute; z-index: -1; inset: 0; }
+.screen { position: sticky; top: 0; height: 100svh; overflow: clip; }
+[data-stage='live'] .still,
+[data-theme='light'] .still .dark,
+[data-theme='dark'] .still .light { display: none; }
+
+/* ---------- letters ---------- */
+
+.fit,
+.amount,
+.title,
+.yield,
+.kicker,
+.rest,
+h2,
+summary {
+  font-family: var(--display);
+  font-stretch: calc(var(--w, 100) * 1%);
+  font-weight: var(--b, 800);
+}
+
+.fit {
+  display: block;
+  width: max-content;
+  font-size: min(100cqi / var(--em), var(--cap, 100svh));
+  line-height: 0.8;
+  white-space: nowrap;
+}
+
+/* ---------- hero ---------- */
+
+.hero .frame {
+  align-content: end;
+  padding-top: max(22px, env(safe-area-inset-top, 0px));
+  padding-bottom: calc(var(--bar) + 3.4svh);
+}
+.kicker {
+  position: absolute;
+  top: max(24px, env(safe-area-inset-top, 0px));
+  left: var(--gutter);
+  --w: 105;
+  --b: 700;
+}
+.hero .word {
+  position: relative;
+  display: block;
+  container-type: inline-size;
+  /* Width of the three lines: the column, or less when the screen is too low for the dough on top. */
+  --line: min(100cqi, 148svh);
+  color: var(--title);
+  text-transform: uppercase;
+}
+.word i {
+  display: inline-block;
+  font-style: normal;
+  font-stretch: calc(var(--w) * 1%);
+  font-weight: var(--b);
+  transform: scaleY(var(--y));
+  transform-origin: 50% 88%;
+}
+.word .fit { font-size: calc(var(--line) / var(--em)); line-height: 0.76; }
+.under { display: flex; justify-content: space-between; width: var(--line); margin-top: 0.3em; }
+.under .fit { font-size: calc(var(--line) / var(--sum)); }
+/* The dough sits in the dip of both Z. Same em as the PIZZA line, so it follows the letters at any size. */
+.hero .still { inset: 0; height: auto; overflow: visible; font-size: calc(var(--line) / 3.529); }
+.hero .still img { left: -0.6625em; top: -0.5275em; width: 4.845em; height: auto; transform: none; }
+.intro {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 24px 64px;
+  margin-top: 3.4svh;
+}
+.lede { max-width: 34em; font-size: clamp(1.125rem, 1.3vw, 1.3rem); text-wrap: pretty; }
+.meta { display: flex; flex-wrap: wrap; gap: 4px 28px; white-space: nowrap; }
+.meta b { font: 800 1.2em/1 var(--display); }
+
+/* ---------- steps ---------- */
+
+.text {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: min(40vw, 660px);
+  container-type: inline-size;
+}
+[data-mood='fire'] .text { width: min(36vw, 600px); }
+.frame > .time { width: min(40vw, 660px); margin: 0 0 4svh; container-type: inline-size; }
+/* Stars pass behind these small letters. */
+.frame > .time .rest { text-shadow: 0 0 3px var(--back), 0 0 6px var(--back), 0 0 10px var(--back); }
+/* The pizza comes closer here. */
+.finish .text { width: min(32vw, 560px); }
+.finish .glance > span { display: block; }
+.finish .glance > span::first-letter { text-transform: uppercase; }
+
+.title {
+  --w: 112;
+  --b: 850;
+  color: var(--title);
+  font-size: clamp(2rem, 3.5vw, 4.1rem);
+  line-height: 1.02;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.title .n { font-weight: 300; font-stretch: 80%; }
+.block { display: flex; flex-direction: column; width: 100%; text-transform: uppercase; letter-spacing: 0; }
+.block .n { margin-bottom: 0.25em; line-height: 1; font-size: clamp(1.8rem, 2.6vw, 3rem); }
+.block .fit { --cap: 17svh; }
+.block .fit + .fit { margin-top: 0.12em; }
+
+.time { width: 100%; margin-top: 3.2svh; color: var(--title); }
+.time .fit { --cap: 22svh; }
+.block + .time .fit { --cap: 14svh; }
+.rest { --w: 100; --b: 700; display: block; margin-top: 0.6em; font-size: clamp(1.25rem, 1.7vw, 1.7rem); line-height: 1.15; }
+
+.glance {
+  margin-top: 3svh;
+  font-size: clamp(1.6rem, 2vw, 2rem);
+  font-weight: 650;
+  line-height: 1.22;
+  text-wrap: pretty;
+}
+.detail { margin-top: 1.8svh; max-width: 36em; font-size: clamp(1.1875rem, 1.35vw, 1.3125rem); text-wrap: pretty; }
+.text .done { margin-top: 3svh; }
+
+/* Light of the backdrop between the scene and the text. In the light theme it is the heat of the oven, over the dark tray,
+   and follows the fire (--heat, from JS). In the dark theme it is always there: flour clouds and dough are pale. */
+.veil { display: none; position: absolute; z-index: -1; inset: 0; pointer-events: none; }
+[data-mood='fire'] .veil,
+[data-theme='dark'] .veil {
+  --edge: calc(var(--gutter) + min(40vw, 660px));
+  display: block;
+  background: linear-gradient(to right, var(--back) var(--edge), transparent calc(var(--edge) + 13vw));
+  mask-image: linear-gradient(to bottom, transparent, #000 9svh, #000 91svh, transparent 100svh);
+}
+[data-mood='fire'] .veil { --edge: calc(var(--gutter) + min(36vw, 600px)); }
+[data-theme='dark'] .finish .veil { --edge: calc(var(--gutter) + min(31vw, 540px)); }
+[data-theme='light'] [data-mood='fire'] .veil { opacity: var(--heat, 1); }
+[data-theme='dark'] .veil { opacity: 0.94; }
+html:not([data-mode='story']) .veil { mask-image: linear-gradient(to bottom, transparent, #000 14svh); }
+
+/* ---------- ingredients and ideas ---------- */
+
+.column {
+  position: relative;
+  width: min(38vw, 680px);
+  margin-left: var(--gutter);
+  padding: 9svh 0 calc(var(--bar) + 9svh);
+}
+h2 { --w: 108; --b: 900; color: var(--title); font-size: clamp(2.4rem, 4.5vw, 5.4rem); line-height: 1; letter-spacing: -0.02em; }
+.yield { --w: 80; --b: 400; display: block; margin-top: 0.3em; font-size: 0.42em; letter-spacing: 0; }
+.column h3 { margin-top: 5svh; font: 700 1.5rem/1.2 var(--text); }
+.dough { margin-top: 1.6svh; }
+.dough li {
+  display: grid;
+  grid-template-columns: 46% 1fr;
+  align-items: baseline;
+  gap: 16px;
+  padding: 0.28em 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 28%, transparent);
+}
+.amount { font-size: clamp(2rem, 3.2vw, 3.4rem); line-height: 1.1; white-space: nowrap; color: var(--title); }
+.amount b { font-weight: inherit; }
+.amount span { font-size: inherit; }
+.what { font-size: 1.25rem; line-height: 1.25; }
+.note { margin-top: 2.4svh; max-width: 34em; }
+dl { margin-top: 1.6svh; font-size: 1.25rem; line-height: 1.35; }
+dl > div { display: grid; grid-template-columns: 5.6em 1fr; gap: 16px; padding: 0.6em 0; border-bottom: 1px solid color-mix(in srgb, var(--ink) 28%, transparent); }
+dt { font-weight: 750; }
+
+.ideas h2 { margin-bottom: 3svh; }
+summary {
+  --w: 104;
+  --b: 800;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 72px;
+  padding: 10px 0;
+  color: var(--title);
+  font-size: clamp(1.7rem, 2.9vw, 3.2rem);
+  line-height: 1.05;
+  list-style: none;
+  cursor: pointer;
+}
+summary::-webkit-details-marker { display: none; }
+details { border-bottom: 1px solid color-mix(in srgb, var(--ink) 28%, transparent); }
+details[open] summary { --w: 128; --b: 900; }
+.plus { flex: none; width: 28px; height: 28px; transition: transform 200ms var(--ease-out); }
+details[open] .plus { transform: rotate(45deg); }
+.idea { display: grid; gap: 10px; padding: 2px 0 28px; font-size: 1.25rem; }
+.with { font-weight: 700; }
+.column footer { display: grid; justify-items: start; gap: 12px; margin-top: 7svh; }
+
+@media (hover: hover) and (pointer: fine) {
+  summary:hover .plus { transform: scale(1.2); }
+  details[open] summary:hover .plus { transform: rotate(45deg) scale(1.2); }
+}
+
+/* ---------- portrait: scene above, text below ---------- */
+
+@media (orientation: portrait) {
+  .still img { left: 50%; }
+
+  .hero .frame { grid-template-rows: 1fr auto; padding-top: 27svh; }
+  .hero h1 { align-self: center; }
+  .under { flex-direction: column; gap: 0.16em; margin-top: 0.1em; }
+  .hero .word { --line: min(100cqi, 78svh); }
+  .under .fit { font-size: calc(var(--line) / var(--em)); }
+  .intro { flex-direction: column; align-items: flex-start; margin-top: 4svh; }
+  .meta { gap: 4px 0.9em; font-size: min(1.125rem, 4.35vw); }
+
+  .frame { align-content: start; padding-top: 50svh; }
+  .text,
+  [data-mood='fire'] .text,
+  .finish .text { width: 100%; }
+  .title { font-size: clamp(2.1rem, 8.6vw, 4.6rem); }
+  .block .fit { --cap: 12svh; }
+  .time .fit { --cap: 13svh; }
+  .glance { font-size: clamp(1.5625rem, 3.6vw, 2.1rem); }
+  .detail { font-size: clamp(1.125rem, 2.5vw, 1.4rem); }
+
+  /* 12 h above the sleeping body. */
+  .frame > .time { position: absolute; top: max(44px, env(safe-area-inset-top, 0px) + 12px); left: var(--gutter); width: calc(100% - 2 * var(--gutter)); margin: 0; }
+
+  /* The scene melts into its own light before the text starts. */
+  [data-mood='fire'] .veil,
+  [data-theme='dark'] .veil,
+  html:not([data-mode='story']) .veil {
+    top: calc(var(--scene) - 13svh);
+    background: var(--back);
+    mask-image: linear-gradient(to bottom, transparent, #000 12svh);
+  }
+  .act { --scene: 50svh; }
+
+  /* The text never climbs over the scene: what does not fit moves up inside its half of the screen while the act advances.
+     --over, from JS, is what does not fit. */
+  [data-mode='story'] .step { view-timeline: --act; min-height: max(var(--h) * 100svh, 100svh + 1.3 * var(--over, 0px)); }
+  [data-mode='story'] .step .frame { top: 0; height: 100svh; }
+  [data-mode='story'] .window {
+    position: absolute;
+    inset: 49svh 0 var(--bar);
+    padding: 3svh var(--gutter) 0;
+    overflow: clip;
+    mask-image: linear-gradient(to bottom, transparent, #000 3svh);
+  }
+  [data-mode='story'] .window .text { transform: translateY(calc(-1 * var(--moved, 0) * var(--over, 0px))); }
+
+  .column { width: auto; margin: 0 var(--gutter); padding-top: var(--scene); }
+  .list { --scene: 38svh; }
+  .list.ideas { --scene: 54svh; }
+  h2 { font-size: clamp(2.2rem, 10.6vw, 5.6rem); }
+  .amount { font-size: clamp(1.9rem, 8.6vw, 3.6rem); }
+  .column :is(li, summary, a, button) { scroll-margin-top: calc(var(--scene) + 16px); }
+}
+
+/* In portrait the lists pass below the scene: a mask that moves with the scroll hides what goes above --scene. */
+@property --cut {
+  syntax: '<length-percentage>';
+  inherits: false;
+  initial-value: -60px;
+}
+@keyframes pass-below {
+  from { --cut: calc(var(--scene) - 60px); }
+  to { --cut: calc(100% + var(--scene) - 60px); }
+}
+@property --moved {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+@keyframes read {
+  to { transform: translateY(calc(-1 * var(--over, 0px))); }
+}
+@supports (animation-timeline: view()) {
+  @media (orientation: portrait) {
+    [data-mode='story'] .window .text {
+      animation: read linear both;
+      animation-timeline: --act;
+      animation-range: contain 10% contain 85%;
+    }
+    .under-scene .column {
+      mask-image: linear-gradient(to bottom, transparent var(--cut), #000 calc(var(--cut) + 60px));
+      animation: pass-below linear both;
+      animation-timeline: view();
+      /* From the top of the column at the top of the screen, one pixel of mask per pixel of scroll. */
+      animation-range: contain 0% cover 100%;
+    }
+  }
+}
+
+/* A phone on its side. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .hero .word { --line: min(100cqi, 104svh); }
+  .intro { margin-top: 12px; }
+}

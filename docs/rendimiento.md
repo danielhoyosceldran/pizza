@@ -44,3 +44,12 @@ Medido en el laboratorio con la GPU integrada de este PC, calidad `high`, 1440 �
 `dough`: 20 KB comprimidos, sin recursos externos; montaje 193 ms, primer fotograma 5 ms, sin fugas al remontar. `proof` dio 3,0 ms al agente y 5,4 a mí con más carga: repetir con la máquina libre.
 
 `pizza` sola en `bake2` pierde fotogramas en el bench justo después de cargar (media de 47–49 fps con fotogramas de 3,7 ms). No se reproduce al recorrer el acto fotograma a fotograma: causa sin demostrar, se repite con la página integrada.
+
+## Maqueta (antes de conectar el 3D)
+
+| Lighthouse local, 1 pasada | Rendimiento | Accesibilidad | LCP | CLS | TBT | Peso |
+|---|---|---|---|---|---|---|
+| Móvil simulado | 100 | 100 | 1,73 s | 0 | 0 ms | 204 KB |
+| Escritorio | 100 | 100 | 0,39 s | 0 | 0 ms | 325 KB |
+
+La página antigua daba en móvil 95, LCP 2,75 s y 72 KB. Pesa más por las letras y las imágenes, y aun así pinta antes.

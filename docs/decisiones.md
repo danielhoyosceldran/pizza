@@ -49,3 +49,8 @@
 - **`shoot.mjs --remount` coloca antes el acto pedido.** Medía el horno oculto y no habría visto una fuga.
 - **La harina puede bajar el contraste del texto solo durante la caída inicial** (landing 0,55–1,5, menos de un segundo y una vez). En reposo y hasta `hero` 0,3 debe cumplir 4,5:1.
 - **El cambio entre ideas pasa siempre por la base con tomate**, también en las que no llevan. Así se puede interrumpir sin saltos: antes de la mitad, `setIdea(from, next, t)`; después, `setIdea(to, next, 1 - t)`.
+- **La maqueta se publica con alturas naturales (`flow`) hasta conectar el 3D.** Los tramos largos fijados no tienen sentido ante una imagen quieta. Se activa con `STORY` en `src/ui/place.ts` y la línea de `index.html`.
+- **Imágenes fijas de las propias escenas** (`src/ui/stills/`), una por paso y tema: sirven sin WebGL, sin JavaScript y con movimiento reducido.
+- **Sin barra superior.** Chocaba con el texto al pasar; idioma y tema van en la barra inferior.
+- **Los pasos hechos usan una clave nueva, `steps-done`.** La antigua `done` se lee una vez y no se modifica.
+- **Se retira `src/legacy.js`** (el confeti y las letras que se transformaban al cambiar de idioma). La fase de interfaz decide un cierre propio, con harina.

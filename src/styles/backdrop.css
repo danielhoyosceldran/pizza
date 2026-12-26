@@ -16,12 +16,13 @@
 .backdrop > [data-mood='cold'],
 .backdrop > [data-mood='fire'] { opacity: 0; }
 
-.backdrop > [data-mood='ambient'] { --back: #f5b5ab; --spot: #fbd0c6; --floor: #ec9a8f; }
-.backdrop > [data-mood='cold'] { --back: #a6c5de; --spot: #c6dcec; --floor: #8db1cf; }
-.backdrop > [data-mood='fire'] { --back: #ff6a3d; --spot: #ff8a5c; --floor: #f4552b; }
+/* Colours and inks of each light. --title is the tone of the big letters. */
+[data-mood='ambient'] { --back: #f5b5ab; --spot: #fbd0c6; --floor: #ec9a8f; --ink: #3a0810; --title: #3a0810; }
+[data-mood='cold'] { --back: #a6c5de; --spot: #c6dcec; --floor: #8db1cf; --ink: #0a1b30; --title: #0a1b30; }
+[data-mood='fire'] { --back: #ff6a3d; --spot: #ff8a5c; --floor: #f4552b; --ink: #2a0406; --title: #2a0406; }
 
-:root { --ambient-bg: #f5b5ab; }
-[data-theme='dark'] { --ambient-bg: #1a0508; }
-[data-theme='dark'] .backdrop > [data-mood='ambient'] { --back: #1a0508; --spot: #4a1319; --floor: #26090d; }
-[data-theme='dark'] .backdrop > [data-mood='cold'] { --back: #050d18; --spot: #143251; --floor: #0b1a2b; }
-[data-theme='dark'] .backdrop > [data-mood='fire'] { --back: #160302; --spot: #7a1a08; --floor: #2b0703; }
+:root { --ambient-bg: #f5b5ab; --cold-bg: #a6c5de; --fire-bg: #ff6a3d; }
+[data-theme='dark'] { --ambient-bg: #1a0508; --cold-bg: #050d18; --fire-bg: #160302; }
+[data-theme='dark'] [data-mood='ambient'] { --back: #1a0508; --spot: #4a1319; --floor: #26090d; --ink: #fbc9bf; --title: #f39a8b; }
+[data-theme='dark'] [data-mood='cold'] { --back: #050d18; --spot: #143251; --floor: #0b1a2b; --ink: #cfe3f4; --title: #cfe3f4; }
+[data-theme='dark'] [data-mood='fire'] { --back: #160302; --spot: #7a1a08; --floor: #2b0703; --ink: #ffd9c2; --title: #ffd9c2; }

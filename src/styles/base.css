@@ -1,0 +1,168 @@
+@font-face {
+  font-family: 'Anybody';
+  src: url('/fonts/anybody.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 50% 150%;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next';
+  src: url('/fonts/atkinson-next.woff2') format('woff2');
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+/* Local stand-in with the same box, so the page does not move when the font arrives. */
+@font-face {
+  font-family: 'Atkinson fallback';
+  src: local('Arial'), local('Roboto'), local('Helvetica Neue');
+  size-adjust: 101%;
+  ascent-override: 97%;
+  descent-override: 31%;
+  line-gap-override: 0%;
+}
+
+:root {
+  --display: 'Anybody', 'Arial Narrow', sans-serif;
+  --text: 'Atkinson Hyperlegible Next', 'Atkinson fallback', sans-serif;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --gutter: clamp(20px, 4.5vw, 104px);
+  --safe: env(safe-area-inset-bottom, 0px);
+  --bar: calc(64px + var(--safe));
+  color-scheme: light;
+}
+
+[data-theme='dark'] { color-scheme: dark; }
+
+*,
+::before,
+::after { box-sizing: border-box; }
+
+html {
+  background: var(--ambient-bg);
+  scrollbar-color: color-mix(in srgb, #3a0810 45%, transparent) transparent;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+[data-theme='dark'] { scrollbar-color: color-mix(in srgb, #fbc9bf 45%, transparent) transparent; }
+html:has(dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
+
+body {
+  margin: 0;
+  color: #3a0810;
+  font: 400 1.125rem/1.5 var(--text);
+  font-synthesis: none;
+}
+
+h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+h1, h2, h3 { font-weight: inherit; font-size: inherit; }
+img { display: block; }
+
+/* Both languages are always in the page. */
+html[lang='ca'] span[lang='es'],
+html[lang='es'] span[lang='ca'],
+html:not(.js) .needs-js,
+[hidden] { display: none !important; }
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.shapes { position: absolute; }
+
+.skip {
+  position: fixed;
+  z-index: 5;
+  top: 8px;
+  left: 8px;
+  padding: 12px 20px;
+  border-radius: 99px;
+  background: #3a0810;
+  color: #fbd0c6;
+}
+.skip:not(:focus) { clip-path: inset(50%); }
+
+button,
+a,
+summary { touch-action: manipulation; }
+
+button,
+summary {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+[data-mood] ::selection { background: var(--ink); color: var(--back); }
+
+svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.plain {
+  min-height: 48px;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.25em;
+}
+
+.done {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 0 26px 0 20px;
+  border: 2px solid var(--ink);
+  border-radius: 99px;
+  color: var(--ink);
+  font-weight: 700;
+  transition: transform 140ms var(--ease-out), background-color 160ms ease, color 160ms ease;
+}
+.done:active { transform: scale(0.97); }
+.done .shape { width: 34px; height: 22px; }
+.done .tick { display: none; width: 24px; height: 24px; margin: 0 5px; stroke-width: 3; }
+.done[aria-pressed='true'] { background: var(--ink); color: var(--back); }
+.done[aria-pressed='true'] .shape { display: none; }
+.done[aria-pressed='true'] .tick { display: block; }
+
+@media (hover: hover) and (pointer: fine) {
+  .done:not([aria-pressed='true']):hover { background: color-mix(in srgb, var(--ink) 12%, transparent); }
+  .plain:hover { text-decoration-thickness: 3px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { transition-duration: 1ms !important; }
+}
+
+/* The new theme spreads from its button. */
+.vt-theme::view-transition-old(root),
+.vt-theme::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
