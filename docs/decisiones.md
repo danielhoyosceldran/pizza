@@ -34,3 +34,5 @@
 - **Medidas de la masa corregidas** respecto a la propuesta: partir un cuerpo de 0,20 m en dos bolas de 0,10 m perdía más de la mitad del volumen a la vista.
 - **El gorro de ducha lo dibuja `dough`**; las tijeras, `pizza`. La mano y la rasqueta no se ven.
 - **Relevo de `dough` a `pizza` en `bake1`**, con la forma del disco compartida en `src/three/shared/doughDisc.ts`.
+- **Sombras precompiladas en `Stage.mount`:** `compileAsync` ignora los `customDepthMaterial`, que luego bloqueaban el primer fotograma.
+- **`frameMs` se mide con la GPU caliente** (mediana de 160 fotogramas). Con pocos fotogramas, la GPU integrada no sube de frecuencia y la cifra se duplicaba, también con la escena de prueba.

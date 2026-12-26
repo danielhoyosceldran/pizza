@@ -19,7 +19,7 @@ const MOODS: Record<Theme, Record<Mood, MoodLight>> = {
     fire: { key: '#ffc39a', keyIntensity: 2.4, rim: '#ff8a4a', rimIntensity: 2.2, sky: '#ffb08a', ground: '#e8431f', fillIntensity: 1.0, environment: 0.35, shadow: '#6e1404', shadowOpacity: 0.42 },
   },
   dark: {
-    ambient: { key: '#ffd3b4', keyIntensity: 1.5, rim: '#ffc09c', rimIntensity: 3.4, sky: '#7a3038', ground: '#5a1a1c', fillIntensity: 0.9, environment: 0.16, shadow: '#000000', shadowOpacity: 0.6 },
+    ambient: { key: '#ffead8', keyIntensity: 2.1, rim: '#ffe0cf', rimIntensity: 3.0, sky: '#7a3038', ground: '#5a1a1c', fillIntensity: 0.9, environment: 0.16, shadow: '#000000', shadowOpacity: 0.6 },
     cold: { key: '#a9cbf2', keyIntensity: 1.3, rim: '#c4deff', rimIntensity: 2.8, sky: '#24507c', ground: '#123a63', fillIntensity: 0.9, environment: 0.14, shadow: '#000000', shadowOpacity: 0.62 },
     fire: { key: '#ff9a5c', keyIntensity: 1.4, rim: '#ff6a2a', rimIntensity: 3.6, sky: '#8a2208', ground: '#6b1a08', fillIntensity: 0.9, environment: 0.12, shadow: '#000000', shadowOpacity: 0.6 },
   },

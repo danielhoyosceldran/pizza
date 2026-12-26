@@ -81,22 +81,21 @@ const lab = {
     frames.sort((x, y) => x - y);
     const gl = stage.context.renderer.getContext();
     const pixel = new Uint8Array(4);
-    let worst = 0;
-    let total = 0;
-    for (let i = 0; i <= 10; i++) {
-      state.p = i / 10;
+    const costs: number[] = [];
+    // The GPU lowers its clock when idle: warm up first, then keep the median and the 95th percentile.
+    for (let i = -40; i < 160; i++) {
+      state.p = Math.abs(i % 40) / 39;
       apply();
       const before = performance.now();
       stage.render();
       gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
-      const cost = performance.now() - before;
-      worst = Math.max(worst, cost);
-      total += cost;
+      if (i >= 0) costs.push(performance.now() - before);
     }
+    costs.sort((x, y) => x - y);
     const mean = frames.reduce((sum, frame) => sum + frame, 0) / frames.length;
     return {
       fps: Math.round(1000 / mean), p95ms: +frames[Math.floor(frames.length * 0.95)]!.toFixed(1),
-      frameMs: +(total / 11).toFixed(1), worstFrameMs: +worst.toFixed(1), calls, triangles,
+      frameMs: +costs[80]!.toFixed(1), p95FrameMs: +costs[152]!.toFixed(1), calls, triangles,
     };
   },
   async remount(times = 5): Promise<unknown> {
@@ -113,9 +112,14 @@ const lab = {
 };
 Object.assign(window, { lab });
 
+const mountStart = performance.now();
 await stage.mount(element);
+const mounted = performance.now();
+const programs = (): string[] => (stage.context.renderer.info.programs ?? []).map((program) => `${program.name}#${program.id}`);
+const compiled = programs();
 apply();
 stage.render();
+Object.assign(lab, { startup: { ready: Math.round(performance.now()), mount: Math.round(mounted - mountStart), firstFrame: Math.round(performance.now() - mounted), compiledLate: programs().filter((name) => !compiled.includes(name)) } });
 document.documentElement.dataset['ready'] = '';
 
 const form = document.querySelector('form')!;

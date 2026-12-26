@@ -1,4 +1,4 @@
-import { NeutralToneMapping, VSMShadowMap, PerspectiveCamera, Scene, SRGBColorSpace, WebGLRenderer } from 'three';
+import { Group, HalfFloatType, Mesh, NeutralToneMapping, VSMShadowMap, PerspectiveCamera, Scene, SRGBColorSpace, WebGLRenderer, WebGLRenderTarget, type BufferGeometry } from 'three';
 import { createEnvironment, LightRig } from './lighting';
 import { initialQuality, MAX_PIXEL_RATIO, QualityGovernor } from './quality';
 import type { ElementModule, Framing, Lighting, Mood, Quality, StageContext, Theme } from './types';
@@ -41,6 +41,8 @@ export class Stage {
     const { canvas, theme } = options;
     const quality = options.quality ?? initialQuality();
     const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
+    // Reading shader logs blocks until the driver finishes compiling.
+    renderer.debug.checkShaderErrors = import.meta.env.DEV && !new URLSearchParams(location.search).has('fast');
     renderer.setClearColor(0x000000, 0);
     renderer.outputColorSpace = SRGBColorSpace;
     renderer.toneMapping = NeutralToneMapping;
@@ -80,10 +82,30 @@ export class Stage {
     element.resize(viewport);
     // Compile outside the frame loop so the first visible frame does not stutter.
     await renderer.compileAsync(element.root, camera, scene);
+    await this.#compileShadows(element);
     scene.add(element.root);
     this.#mounted.add(element);
     this.#governor?.pause(performance.now());
     this.invalidate();
+  }
+
+  /** compileAsync skips custom shadow materials, which would then block the first frame. */
+  async #compileShadows(element: ElementModule): Promise<void> {
+    const { renderer, camera, scene } = this.context;
+    const stand = new Group();
+    element.root.traverse((object) => {
+      if (object instanceof Mesh && object.castShadow && object.customDepthMaterial) {
+        stand.add(new Mesh(object.geometry as BufferGeometry, object.customDepthMaterial));
+      }
+    });
+    if (!stand.children.length) return;
+    // Shadows are drawn into a render target, which needs its own shader variant.
+    const target = new WebGLRenderTarget(1, 1, { type: HalfFloatType });
+    renderer.setRenderTarget(target);
+    const compiled = renderer.compileAsync(stand, camera, scene);
+    renderer.setRenderTarget(null);
+    await compiled;
+    target.dispose();
   }
 
   unmount(element: ElementModule): void {

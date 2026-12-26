@@ -3,7 +3,7 @@
 - **Fase actual:** 3, elementos 3D. Primero `dough`; los otros cuatro, cuando se acepte.
 - **Aceptado:** fase 0 publicada (`79a310e`). Historia en `docs/historia.md`. Contrato en `docs/contrato-3d.md`; escenario, luz, calidad, cargador y laboratorio en `src/three/` y `dev/`.
 - **Pendiente:** elementos `dough`, `flour`, `ingredients`, `oven`, `pizza`; fases 4 y 5.
-- **Agentes activos:** masa.
+- **Agentes activos:** masa. Pliegues aprobados; en corrección el material y el reposo, y pendientes los otros seis actos.
 
 ## Para el informe final: incoherencias de la receta (sin corregir)
 

@@ -28,6 +28,8 @@ for (const view of list('view', 'desktop,mobile')) {
   const acts = args.act ? args.act.split(',') : await page.evaluate(() => [...window.lab.acts]);
   if (args.bench) {
     for (const act of acts) console.log(view, act, JSON.stringify(await page.evaluate((a) => { window.lab.set({ act: a }); return window.lab.bench(2.2); }, act)));
+  } else if (args.startup) {
+    console.log(view, 'startup', JSON.stringify(await page.evaluate(() => window.lab.startup)));
   } else if (args.remount) {
     console.log(view, 'remount', JSON.stringify(await page.evaluate(() => window.lab.remount())));
   } else {
