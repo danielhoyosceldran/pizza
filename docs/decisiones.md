@@ -47,3 +47,5 @@
 - **El horno entra y sale de cuadro por movimiento, siempre opaco, en `bake1` y `bake2`.** Con un fundido se veía translúcido durante varios fotogramas.
 - **La bandeja oscura del tema claro pasa por debajo de la columna de texto.** La tinta oscura baja de 4,5:1 en parte de `preheat`, `bake1` y `bake2`: la maqueta usará tinta clara o un velo en esos tramos. En móvil ocurre en `preheat` 0,45.
 - **`shoot.mjs --remount` coloca antes el acto pedido.** Medía el horno oculto y no habría visto una fuga.
+- **La harina puede bajar el contraste del texto solo durante la caída inicial** (landing 0,55–1,5, menos de un segundo y una vez). En reposo y hasta `hero` 0,3 debe cumplir 4,5:1.
+- **El cambio entre ideas pasa siempre por la base con tomate**, también en las que no llevan. Así se puede interrumpir sin saltos: antes de la mitad, `setIdea(from, next, t)`; después, `setIdea(to, next, 1 - t)`.

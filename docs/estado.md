@@ -3,7 +3,7 @@
 - **Fase actual:** 3, elementos 3D.
 - **Aceptado:** fase 0 publicada (`79a310e`). Historia en `docs/historia.md`. Contrato en `docs/contrato-3d.md`; escenario, luz, calidad, cargador y laboratorio en `src/three/` y `dev/`. Elementos `dough`, `ingredients` y `oven` completos.
 - **Pendiente:** elementos `pizza`, `flour`; fases 4 y 5. Texto sobre la bandeja en `preheat`, `bake1` y `bake2` sin contraste AA en tema claro (fase 4). Tarea larga de 300–480 ms al arrancar en escritorio, origen sin identificar. `flour` debe llamar a `visibleSpecks(n, theme)` una vez por tema. Repetir con la máquina libre las mediciones de `proof`, `ingredients` y `mix` con los dos elementos. Detalles menores de `ingredients`: escalón leve en la línea de agua del vaso y azúcar algo rosado en oscuro.
-- **Agentes activos:** pizza (aspecto aprobado; corrige borde, queso a medio fundir, tomate, aceite y arranque, hace `finish` y para antes de `ideas`, entrega en `pizza/hito2`), harina (termina la primera nube y para, entrega en `flour/hito1`). Reglas comunes de los agentes en la carpeta temporal, `PROYECTO.md`.
+- **Agentes activos:** pizza (`stretch`, `bake1`, `bake2` y `finish` aprobados; grupo A de `ideas` aprobado; termina las 6 restantes, entrega en `pizza/final`), harina (`hero` aprobado con retoques; hace el resto de actos sin parar, entrega en `flour/final`; puede tocar solo la sombra de `dough` en `hero`). Reglas comunes de los agentes en la carpeta temporal, `PROYECTO.md`.
 
 ## Para el informe final: incoherencias de la receta (sin corregir)
 

@@ -103,6 +103,8 @@ export class LightRig {
     const size = SHADOW_SIZE[quality];
     if (this.#key.shadow.mapSize.x === size) return;
     this.#key.shadow.mapSize.set(size, size);
+    // The blur is in texels: scale it with the map, or a small map smears its own edge onto the floor.
+    this.#key.shadow.radius = 9 * (SHADOW_SIZE[quality] / 1024);
     this.#key.shadow.map?.dispose();
     this.#key.shadow.map = null;
   }
