@@ -82,5 +82,6 @@ Puertos 4311–4319 para agentes. Los 5200, 5300, 5357 y 8080 están ocupados o 
 - **Varios a la vez en el laboratorio:** `?el=ingredients&with=dough` o `--with dough`. Manda la cámara y la luz de `el`; los demás se ocultan en los actos que no tienen.
 - **Un solo elemento manda en cámara y luz por acto:** `dough` en `hero`, `mix`, `rest`, `folds`, `cold`, `divide`, `proof` y `stretch`; `ingredients` en `ingredients`; `oven` en `preheat`, `bake1` y `bake2`; `pizza` en los actos que quedan.
 - **Horno:** pizza y bandeja no se mueven; se mueve la cavidad. `y = 0` es la superficie de la bandeja. El horno no añade luces: la pizza recibe el grill por `lighting()`.
+- **Sombra del suelo:** `Lighting.darkShadow` (0..1) lleva la sombra teñida del suelo a casi negro cuando el suelo es la bandeja. Lo usa `oven` en `bake1` y `bake2`.
 - **Esmalte y estrellas:** `src/three/shared/enamel.ts` (lo escribe `oven`) da las posiciones de las motas. `oven` dibuja lo pegado a la pared y `flour` lo que flota.
 - **Harina en `mix`:** los brazos sólidos son de `ingredients`; el polvo suelto, de `flour`.

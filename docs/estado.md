@@ -3,7 +3,7 @@
 - **Fase actual:** 3, elementos 3D.
 - **Aceptado:** fase 0 publicada (`79a310e`). Historia en `docs/historia.md`. Contrato en `docs/contrato-3d.md`; escenario, luz, calidad, cargador y laboratorio en `src/three/` y `dev/`. Elementos `dough` e `ingredients` completos.
 - **Pendiente:** elementos `oven`, `pizza`, `flour`; fases 4 y 5. Repetir con la máquina libre las mediciones de `proof`, `ingredients` y `mix` con los dos elementos. Detalles menores de `ingredients`: escalón leve en la línea de agua del vaso y azúcar algo rosado en oscuro.
-- **Agentes activos:** horno (`preheat` en oscuro aceptado; corrige tema claro y encuadres), pizza (construyendo; para tras `bake2` para revisión), harina (construyendo; para tras la primera nube para revisión). Reglas comunes de los agentes en la carpeta temporal, `PROYECTO.md`.
+- **Agentes activos:** horno (aspecto y cifras aprobados; quita la cavidad translúcida de `bake1` 0.1 y `bake2` 0.12, entrega en `oven/final3` y se acepta), pizza (aspecto aprobado; corrige borde, queso a medio fundir, tomate, aceite y arranque, hace `finish` y para antes de `ideas`, entrega en `pizza/hito2`), harina (termina la primera nube y para, entrega en `flour/hito1`). Reglas comunes de los agentes en la carpeta temporal, `PROYECTO.md`.
 
 ## Para el informe final: incoherencias de la receta (sin corregir)
 

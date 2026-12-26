@@ -37,6 +37,8 @@ export interface Lighting {
   key?: number;
   rim?: number;
   fill?: number;
+  /** 0..1: turns the tinted floor shadow almost black, for dark surfaces such as the baking tray. */
+  darkShadow?: number;
 }
 
 /** Shared by reference: use these objects as shader uniforms, never copy them. */

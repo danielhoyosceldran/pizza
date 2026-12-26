@@ -126,7 +126,7 @@ export class LightRig {
     blend(from.ground, to.ground, this.#fill.groundColor);
     this.#fill.intensity = mix(from.fillIntensity, to.fillIntensity) * (lighting.fill ?? 1);
     this.#scene.environmentIntensity = mix(from.environment, to.environment) * (lighting.fill ?? 1);
-    blend(from.shadow, to.shadow, this.#catcher.material.color);
+    blend(from.shadow, to.shadow, this.#catcher.material.color).lerp(b.set('#0a0402'), lighting.darkShadow ?? 0);
     this.#catcher.material.opacity = mix(from.shadowOpacity, to.shadowOpacity);
 
     const azimuth = ((lighting.azimuth ?? -48) * Math.PI) / 180;
