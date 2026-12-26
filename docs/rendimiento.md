@@ -10,3 +10,18 @@ Lighthouse 'mobile' emula un móvil con CPU y red limitadas; no es un móvil rea
 | 2026-12-26 | migración a Vite | local | escritorio | 100 | 100 | 0,80 s | 0,47 s | 0 | 0 ms | 70 KB |
 | 2026-12-26 | migración a Vite (`79a310e`) | publicada | móvil | 95 | 100 | 2,76 s | 1,67 s | 0 | 0 ms | 71 KB |
 | 2026-12-26 | migración a Vite (`79a310e`) | publicada | escritorio | 99 | 100 | 0,89 s | 0,57 s | 0 | 0 ms | 71 KB |
+| 2026-12-26 | masa 3D sin enlazar (mismo paquete que `178bbd1`) | local, 1 pasada | móvil | 97 | 100 | 2,55 s | 1,47 s | 0 | 0 ms | 70 KB |
+
+## Elementos 3D
+
+Medido en el laboratorio con la GPU integrada de este PC, calidad `high`, 1440 × 900, con otros agentes usando la misma GPU. `frameMs` es la mediana del coste de un fotograma; los 57 fps parecen el tope del navegador de pruebas. **Ningún dato es de un móvil real.**
+
+| Elemento | Acto | fps | frameMs | p95 | Llamadas | Triángulos |
+|---|---|---|---|---|---|---|
+| `dough` | `mix` | 57 | 2,9 | 3,7 | 9 | 59.528 |
+| `dough` | `folds` | 57 | 3,3 | 3,7 | 7 | 44.552 |
+| `dough` | `divide` | 57 | 2,9 | 4,1 | 13 | 68.684 |
+| `dough` | `proof` | 57 | 5,4 | 6,8 | 10 | 63.754 |
+| `dough` | `stretch` | 57 | 4,2 | 5,5 | 10 | 63.754 |
+
+`dough`: 20 KB comprimidos, sin recursos externos; montaje 193 ms, primer fotograma 5 ms, sin fugas al remontar. `proof` dio 3,0 ms al agente y 5,4 a mí con más carga: repetir con la máquina libre.

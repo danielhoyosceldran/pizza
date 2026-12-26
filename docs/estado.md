@@ -1,9 +1,9 @@
 # Estado
 
-- **Fase actual:** 3, elementos 3D. Primero `dough`; los otros cuatro, cuando se acepte.
-- **Aceptado:** fase 0 publicada (`79a310e`). Historia en `docs/historia.md`. Contrato en `docs/contrato-3d.md`; escenario, luz, calidad, cargador y laboratorio en `src/three/` y `dev/`.
-- **Pendiente:** elementos `dough`, `flour`, `ingredients`, `oven`, `pizza`; fases 4 y 5.
-- **Agentes activos:** masa (corrige `divide`, `proof` y `stretch`; los otros cinco actos aceptados), horno e ingredientes (plan). Reglas comunes de los agentes en la carpeta temporal, `PROYECTO.md`.
+- **Fase actual:** 3, elementos 3D.
+- **Aceptado:** fase 0 publicada (`79a310e`). Historia en `docs/historia.md`. Contrato en `docs/contrato-3d.md`; escenario, luz, calidad, cargador y laboratorio en `src/three/` y `dev/`. Elemento `dough` completo.
+- **Pendiente:** elementos `ingredients`, `oven`, `pizza`, `flour` (este, cuando quede libre un hueco: máximo 3 agentes); fases 4 y 5. Repetir la medición de `proof` con la máquina libre.
+- **Agentes activos:** horno e ingredientes (construyendo), pizza (plan). Reglas comunes de los agentes en la carpeta temporal, `PROYECTO.md`.
 
 ## Para el informe final: incoherencias de la receta (sin corregir)
 

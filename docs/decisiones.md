@@ -40,3 +40,5 @@
 - **Agua en un vaso bajo de vidrio.** 330 ml en charco medirían unos 29 cm. «Sin bol» era para no tapar la masa, y el vaso sale antes de que aparezca.
 - **La cámara del horno se aparta de la historia.** La posición escrita para `bake2` queda por encima del techo: la vista cenital se hace con la bandeja fuera y el gratinado, por debajo del grill. `preheat` añade una salida del horno entre 0,88 y 1.
 - **El horno no añade luces de Three.js.** Cambiar el número de luces recompila todos los materiales y daría un tirón.
+- **El disco crudo tiene un borde de 16,5 mm y no de 12.** Con 12 mm parecía una tortilla vista desde arriba. Horneado llega a 35 mm, con burbujas de hasta 39.
+- **Burbujas de la fermentación en grupos y del color de la masa.** Una grande, sola y más clara parecía una ampolla en la piel.
