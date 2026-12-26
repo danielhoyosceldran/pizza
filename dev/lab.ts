@@ -1,5 +1,6 @@
 // Isolated test page. Dev server only: /pizza/dev/lab.html?el=dough&act=folds&p=0.4&theme=dark&quality=high
 // Extra: yaw, pitch (degrees around the target), zoom, bare=1 hides the controls.
+// with=dough,flour mounts other elements too; el keeps the camera and the light.
 import '../src/styles/backdrop.css';
 import { Vector3 } from 'three';
 import { loadElement } from '../src/three/loader';
@@ -10,6 +11,7 @@ import createProbe from './probe';
 const query = new URLSearchParams(location.search);
 const id = query.get('el') ?? 'probe';
 const element = id === 'probe' ? createProbe() : await loadElement(id as ElementId);
+const companions = await Promise.all((query.get('with') ?? '').split(',').filter(Boolean).map((name) => loadElement(name as ElementId)));
 const state = {
   act: query.get('act') ?? element.acts[0]!,
   p: Number(query.get('p') ?? 0),
@@ -42,6 +44,10 @@ function orbit(framing: Framing): Framing {
 function apply(): void {
   const { viewport } = stage.context;
   element.setProgress(state.p, state.act);
+  for (const companion of companions) {
+    companion.root.visible = companion.acts.includes(state.act);
+    if (companion.root.visible) companion.setProgress(state.p, state.act);
+  }
   stage.setFraming(orbit(element.framing(state.p, state.act, viewport)));
   stage.setLighting(element.lighting(state.p, state.act, state.theme));
 }
@@ -112,6 +118,7 @@ const lab = {
 };
 Object.assign(window, { lab });
 
+for (const companion of companions) await stage.mount(companion);
 const mountStart = performance.now();
 await stage.mount(element);
 const mounted = performance.now();

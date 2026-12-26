@@ -36,3 +36,7 @@
 - **Relevo de `dough` a `pizza` en `bake1`**, con la forma del disco compartida en `src/three/shared/doughDisc.ts`.
 - **Sombras precompiladas en `Stage.mount`:** `compileAsync` ignora los `customDepthMaterial`, que luego bloqueaban el primer fotograma.
 - **`frameMs` se mide con la GPU caliente** (mediana de 160 fotogramas). Con pocos fotogramas, la GPU integrada no sube de frecuencia y la cifra se duplicaba, también con la escena de prueba.
+- **Horno e ingredientes empiezan antes de cerrar la masa.** Interfaz, material y nivel de realismo ya están fijados; en la masa quedan tres actos por corregir (`divide`, `proof`, `stretch`) de los que esos dos elementos no dependen. Harina y pizza esperan: la pizza parte de la forma del disco.
+- **Agua en un vaso bajo de vidrio.** 330 ml en charco medirían unos 29 cm. «Sin bol» era para no tapar la masa, y el vaso sale antes de que aparezca.
+- **La cámara del horno se aparta de la historia.** La posición escrita para `bake2` queda por encima del techo: la vista cenital se hace con la bandeja fuera y el gratinado, por debajo del grill. `preheat` añade una salida del horno entre 0,88 y 1.
+- **El horno no añade luces de Three.js.** Cambiar el número de luces recompila todos los materiales y daría un tirón.

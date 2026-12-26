@@ -9,7 +9,7 @@ Un acto es una escena donde el elemento actúa. `setProgress(progress, act)` rec
 | Elemento | Actos |
 |---|---|
 | `dough` | `hero`, `mix`, `rest`, `folds`, `cold`, `divide`, `proof`, `stretch` |
-| `flour` | `hero`, `mix`, `cold` (motas como estrellas), `proof` (motas que se acercan), `preheat` (estrellas), `stretch` (sémola) |
+| `flour` | `hero`, `ingredients` (0–0,2: la nube cae sobre los montones y se apaga), `mix` (solo polvo suelto), `cold` (motas como estrellas), `proof` (motas que se acercan), `preheat` (estrellas), `stretch` (sémola) |
 | `ingredients` | `ingredients`, `mix` |
 | `oven` | `preheat`, `bake1`, `bake2` |
 | `pizza` | `stretch` (tomate, sal, aceite), `bake1`, `bake2`, `finish`, `ideas` |
@@ -76,3 +76,11 @@ Capturas, cifras y fugas (usa la GPU real del equipo):
 Puertos 4311–4319 para agentes. Los 5200, 5300, 5357 y 8080 están ocupados o reservados en Windows. Las capturas van fuera del proyecto.
 
 `window.lab` en la consola: `set({act, p, theme, quality, yaw, pitch, zoom})`, `stats()`, `bench()`, `remount()`.
+
+## Coordinación entre elementos
+
+- **Varios a la vez en el laboratorio:** `?el=ingredients&with=dough` o `--with dough`. Manda la cámara y la luz de `el`; los demás se ocultan en los actos que no tienen.
+- **Un solo elemento manda en cámara y luz por acto:** `dough` en `hero`, `mix`, `rest`, `folds`, `cold`, `divide`, `proof` y `stretch`; `ingredients` en `ingredients`; `oven` en `preheat`, `bake1` y `bake2`; `pizza` en los actos que quedan.
+- **Horno:** pizza y bandeja no se mueven; se mueve la cavidad. `y = 0` es la superficie de la bandeja. El horno no añade luces: la pizza recibe el grill por `lighting()`.
+- **Esmalte y estrellas:** `src/three/shared/enamel.ts` (lo escribe `oven`) da las posiciones de las motas. `oven` dibuja lo pegado a la pared y `flour` lo que flota.
+- **Harina en `mix`:** los brazos sólidos son de `ingredients`; el polvo suelto, de `flour`.
