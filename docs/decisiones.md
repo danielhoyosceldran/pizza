@@ -44,3 +44,6 @@
 - **Burbujas de la fermentación en grupos y del color de la masa.** Una grande, sola y más clara parecía una ampolla en la piel.
 - **La harina tapa el corte entre la segunda fermentación y el horno.** No había continuidad posible entre las dos bolas y un horno vacío: las motas y un velo de polvo cierran una escena y abren la otra.
 - **Sémola de 0,6–1,1 mm, algo mayor que la real.** A tamaño real mediría un píxel y no se leería como grano.
+- **El horno entra y sale de cuadro por movimiento, siempre opaco, en `bake1` y `bake2`.** Con un fundido se veía translúcido durante varios fotogramas.
+- **La bandeja oscura del tema claro pasa por debajo de la columna de texto.** La tinta oscura baja de 4,5:1 en parte de `preheat`, `bake1` y `bake2`: la maqueta usará tinta clara o un velo en esos tramos. En móvil ocurre en `preheat` 0,45.
+- **`shoot.mjs --remount` coloca antes el acto pedido.** Medía el horno oculto y no habría visto una fuga.

@@ -26,6 +26,9 @@ Medido en el laboratorio con la GPU integrada de este PC, calidad `high`, 1440 �
 | `ingredients` | `ingredients` | 57 | 3,9 (provisional) | 4,5 | 18 | 44.890 |
 | `ingredients` | `mix` | 57 | 3,1 | 6,4 | 14 | 43.706 |
 | `dough` + `ingredients` | `mix` | 57 | 5,7 (provisional) | 7,2 | 16 | 101.770 |
+| `oven` | `preheat` | 57 | 3,8 | 5,5 | 9 | 23.678 |
+| `oven` | `bake1` | 57 | 3,8–4,5 (provisional) | 5,9 | 10 | 23.696 |
+| `oven` | `bake2` | 57 | 3,4–4,0 | 6,3 | 10 | 23.696 |
 
 `ingredients`: 23 KB comprimidos según el agente, sin recursos externos, sin fugas al remontar. **Provisional:** con otros agentes en la GPU, tres pasadas dieron 6,0, 5,2 y 3,9 ms, y la escena de referencia pasó de 2,3 a 4,7. Repetir con la máquina libre.
 

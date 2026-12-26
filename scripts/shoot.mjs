@@ -32,7 +32,8 @@ for (const view of list('view', 'desktop,mobile')) {
   } else if (args.startup) {
     console.log(view, 'startup', JSON.stringify(await page.evaluate(() => window.lab.startup)));
   } else if (args.remount) {
-    console.log(view, 'remount', JSON.stringify(await page.evaluate(() => window.lab.remount())));
+    // Measured with the element on screen, or its geometry is never uploaded and leaks go unseen.
+    for (const act of acts) console.log(view, 'remount', act, JSON.stringify(await page.evaluate((next) => { window.lab.set(next); return window.lab.remount(); }, { act, p: +(args.p ?? 0.5) })));
   } else {
     for (const act of acts) for (const theme of list('theme', 'light,dark')) for (const p of list('p', '0,0.5,1')) for (const yaw of list('yaw', '0')) {
       const next = { act, theme, p: +p, yaw: +yaw, pitch: +(args.pitch ?? 0), zoom: +(args.zoom ?? 1) };
