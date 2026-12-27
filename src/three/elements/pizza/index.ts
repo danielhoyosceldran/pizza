@@ -2,6 +2,7 @@ import { Color, Group, HalfFloatType, Mesh, Vector4, WebGLRenderTarget } from 't
 import { createContactShadow } from '../../shared/contactShadow';
 import { SECOND_BALL } from '../../shared/doughDisc';
 import { createDoughNoise, createDoughUniforms, type DoughUniforms } from '../../shared/doughMaterial';
+import { breathe } from '../../shared/breathe';
 import type { ElementModule, Quality, StageContext, Theme } from '../../types';
 // The ball at the back is the one `dough` leaves there: same body, same shader, already compiled.
 import { Body, createCells } from '../dough/body';
@@ -16,6 +17,7 @@ import { basil, garlic, herbs, mozzarella, parmesan, pepperoni, Pieces, salt, sp
 import { Scissors } from './scissors';
 import { Sheet } from './sheet';
 import { Steam } from './steam';
+import { onTray as onTrayAt } from '../oven/camera';
 import { createToppingUniforms, POUR_TURN } from './surface';
 
 const ACTS = ['stretch', 'bake1', 'bake2', 'finish', 'ideas'] as const;
@@ -163,7 +165,7 @@ export default function createPizza(): PizzaModule {
       kinds.salt.landed = 1;
       kinds.salt.mesh.visible = p < 0.6;
       gone.value = ramp(0.2, 0.6, p);
-      stand(1, ramp(0, 0.07, p));
+      stand(1, onTrayAt(p, 'bake1'));
       food.uShade.value = shade(ramp(0.03, 0.24, p));
       crust(cooked, 0);
       ball(ramp(0, 0.1, p));
@@ -186,7 +188,7 @@ export default function createPizza(): PizzaModule {
       u.uFat.value = ramp(0.56, 0.84, p);
       curl.value = ramp(0.52, 0.82, p);
       wilt.value = ramp(0.48, 0.8, p);
-      stand(1, 1 - ramp(0.93, 1, p));
+      stand(1, onTrayAt(p, 'bake2'));
       food.uShade.value = shade(1 - ramp(0.9, 1, p));
       crust(1, brown);
       ball(1 - ramp(0.9, 1, p));
@@ -226,7 +228,7 @@ export default function createPizza(): PizzaModule {
     stand(0, 0);
     if (!disc.mesh.visible) return;
     const cooked = ramp(0.54, 0.69, p), brown = ramp(0.60, 0.75, p);
-    const [index, amount] = phase(idea.from, idea.to, idea.t), maps = ideas.get(index) ?? bare, shown = maps === bare ? PLAIN : IDEAS[index]!;
+    const [index, amount] = phase(idea.from, idea.to, idea.t), maps = ideas.get(index) ?? bare, shown = maps === bare ? PLAIN : IDEAS[index]!();
     const there = Math.min(amount, clamp01((p - 0.70) / 0.18)), laid = ramp(0, 0.75, there);
     u.uSauce.value = 1.15 * clamp01((p - OPEN) / 0.09) ** 0.85;
     u.uMound.value = 0.0075 * ramp(OPEN, OPEN + 0.02, p) * (1 - ramp(OPEN + 0.02, OPEN + 0.08, p));
@@ -316,7 +318,7 @@ export default function createPizza(): PizzaModule {
 
   const paint = (): void => {
     scissors.glow = theme === 'light' ? 1.15 : 0.6;
-    steam.strength.value = theme === 'light' ? 0.5 : 0.22;
+    steam.strength.value = theme === 'light' ? 0.85 : 0.45;
   };
 
   /** Same numbers as the second ball at the end of `stretch`. */
@@ -349,7 +351,7 @@ export default function createPizza(): PizzaModule {
     target.dispose();
   };
   const dress = async (index: number): Promise<void> => {
-    const one = IDEAS[index]!, late: Pieces[] = [];
+    const one = IDEAS[index]!(), late: Pieces[] = [];
     for (const name of Object.keys(one.garnish) as Garnish[]) {
       let kind = garnishes[name];
       if (!kind) {
@@ -414,6 +416,7 @@ export default function createPizza(): PizzaModule {
         basil: make(basil(BASIL, wilt), 0.6), mozzarella: make(mozzarella(CHUNKS), 0.6), pepperoni: make(pepperoni(PEPPERONI, curl), 0.6), parmesan: make(parmesan(PARMESAN), 0.5),
         strands: make(strands(STRANDS), 0.01),
       };
+      await pause();
       garnishes.basil = kinds.basil;
       garnishes.pepperoni = kinds.pepperoni;
       garnishes.parmesan = kinds.parmesan;
@@ -424,13 +427,18 @@ export default function createPizza(): PizzaModule {
       onTray.scale.copy(contact.scale);
       underSlice = createContactShadow(ctx.uniforms);
       underSlice.scale.set(0.12, 1, 0.12);
+      await pause();
       scissors = new Scissors(ctx.environment);
       steam = new Steam(food);
       buildBall(ctx);
       served.add(underSlice, scissors.root, steam.mesh, contact, onTray, disc.mesh, sheet.mesh, ...Object.values(kinds).map((kind) => kind.mesh));
       root.add(served, contact2, second.mesh);
       // The driver compiles in the background while the maps are drawn here.
-      ctx.renderer.compile(root, ctx.camera, ctx.scene);
+      const rest = breathe();
+      for (const part of [...served.children, contact2, second.mesh]) {
+        await rest();
+        ctx.renderer.compile(part, ctx.camera, ctx.scene);
+      }
       dough.uDoughNoise.value = await createDoughNoise();
       fields = await createFields();
       food.uGrain.value = dough.uDoughNoise.value;

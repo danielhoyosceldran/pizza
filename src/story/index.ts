@@ -26,8 +26,11 @@ let stop: (() => void) | undefined;
 export function startStory(): void {
   if (stop) return;
   const canvas = document.createElement('canvas');
-  openContext(canvas);
-  const later = setTimeout(() => { stop = play(canvas); }, 30);
+  // One slow thing per turn: the page may already be scrolling.
+  let later = setTimeout(() => {
+    openContext(canvas);
+    later = setTimeout(() => { stop = play(canvas); }, 30);
+  });
   stop = () => clearTimeout(later);
 }
 export function stopStory(): void {
@@ -89,9 +92,9 @@ function play(canvas: HTMLCanvasElement): () => void {
     const { viewport } = stage.context;
     const framing = lead.framing(p, act, viewport);
     if (act === 'hero') return framingOnTitle(framing, lead.framing(0, act, viewport), p, y, viewport);
-    // The oven has gone and the ball was never there: it comes up from below with the page.
-    const below = act === 'stretch' ? (1 - Math.min(1, p / 0.07)) ** 1.5 : 0;
-    return below ? { ...framing, anchor: [framing.anchor?.[0] ?? 0, (framing.anchor?.[1] ?? 0) - 2 * below] } : framing;
+    // The oven has gone and the ball was never there: it comes up from below with the page. Upright, below is the text: it comes from above.
+    const far = act === 'stretch' ? (viewport.portrait ? 0.95 * (1 - Math.min(1, p / 0.05)) ** 1.5 : -2 * (1 - Math.min(1, p / 0.07)) ** 1.5) : 0;
+    return far ? { ...framing, anchor: [framing.anchor?.[0] ?? 0, (framing.anchor?.[1] ?? 0) + far] } : framing;
   };
   const light = (lead: ElementModule, act: ActId, p: number): Lighting => {
     const lighting = lead.lighting(p, act, stage.context.theme);
@@ -147,12 +150,6 @@ function play(canvas: HTMLCanvasElement): () => void {
     return element;
   };
   const quiet = (): boolean => landing.t >= 3 && performance.now() - lastMove > 300 && !document.hidden;
-  /** Building and compiling wait for a quiet moment, unless the scene is about to come in. */
-  const calm = async (id: ElementId): Promise<void> => {
-    while (!over && distance(id) > 1 && !quiet()) await pause(120);
-    if (distance(id) > 0) await idle();
-  };
-
   /** Shows each act of an element to the GPU before anyone sees it. */
   const rehearse = async (id: ElementId): Promise<void> => {
     const element = mounted.get(id)!;
@@ -177,11 +174,19 @@ function play(canvas: HTMLCanvasElement): () => void {
     for (const id of SCORE[now.act].cast) void fetch(id).catch(() => {});
     while (missing.size && !over) {
       const id = [...missing].sort((a, b) => distance(a) - distance(b))[0]!;
-      await calm(id);
+      // Building and compiling wait for a quiet moment, unless the scene is about to come in. Asked again each time: the reader may be somewhere else by then.
+      if (distance(id) > 1 && !quiet()) {
+        await pause(120);
+        continue;
+      }
+      if (distance(id) > 0) await idle();
+      if (over) return;
       missing.delete(id);
       try {
         const element = await fetch(id);
         element.root.visible = false;
+        // What the file did on arrival was enough for one turn.
+        await pause(0);
         if (over) return;
         await stage.mount(element);
         if (over) return;
@@ -202,10 +207,12 @@ function play(canvas: HTMLCanvasElement): () => void {
     root.dataset['cast'] = 'complete';
   };
 
-  measureTitle(slot.clientHeight);
-  scroll = followScroll(slot, show);
-  scroll.refresh();
-  void loadAll();
+  const begin = setTimeout(() => {
+    measureTitle(slot.clientHeight);
+    scroll = followScroll(slot, show);
+    scroll.refresh();
+    void loadAll();
+  });
 
   const relayout = (): void => {
     if (over) return;
@@ -232,6 +239,7 @@ function play(canvas: HTMLCanvasElement): () => void {
 
   return () => {
     over = true;
+    clearTimeout(begin);
     listeners.abort();
     heights.disconnect();
     page.disconnect();

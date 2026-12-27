@@ -1,4 +1,5 @@
 import { Group, HalfFloatType, Mesh, NeutralToneMapping, VSMShadowMap, PerspectiveCamera, Scene, SRGBColorSpace, Texture, WebGLRenderer, WebGLRenderTarget, type BufferGeometry } from 'three';
+import { breathe, pause } from './shared/breathe';
 import { createEnvironment, LightRig } from './lighting';
 import { initialQuality, MAX_PIXEL_RATIO, QualityGovernor } from './quality';
 import type { ElementModule, Framing, Lighting, Mood, Quality, StageContext, Theme } from './types';
@@ -88,23 +89,38 @@ export class Stage {
     if (this.#mounted.has(element)) return;
     this.#governor?.pause(performance.now(), 4000);
     if (!this.context.scene.environment) {
-      await new Promise((resolve) => setTimeout(resolve));
+      await pause();
       this.context.scene.environment = this.context.environment = await createEnvironment(this.context.renderer);
+      await pause();
     }
+    const { theme, quality } = this.context;
     await element.init(this.context);
     const { renderer, scene, camera, viewport } = this.context;
     element.resize(viewport);
     // Compile outside the frame loop so the first visible frame does not stutter.
     await Promise.all([
-      renderer.compileAsync(element.root, camera, scene),
+      ...(await this.#compileParts(element.root)),
       // The floor too, the first time.
       this.#mounted.size ? null : renderer.compileAsync(scene, camera),
     ]);
     await this.#compileShadows(element);
     scene.add(element.root);
     this.#mounted.add(element);
+    // Getting ready takes a while: either may have changed meanwhile.
+    if (this.context.theme !== theme) element.setTheme(this.context.theme);
+    if (this.context.quality !== quality) element.setQuality(this.context.quality);
     this.#governor?.pause(performance.now());
     this.invalidate();
+  }
+
+  /** Asks for the shaders of each part in a turn of its own: asking is slow too. */
+  async #compileParts(root: Group): Promise<Promise<unknown>[]> {
+    const { renderer, camera, scene } = this.context, rest = breathe(), compiling: Promise<unknown>[] = [];
+    for (const part of [...root.children]) {
+      await rest();
+      compiling.push(renderer.compileAsync(part, camera, scene));
+    }
+    return compiling;
   }
 
   /** compileAsync skips custom shadow materials, which would then block the first frame. */

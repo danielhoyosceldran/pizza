@@ -15,7 +15,8 @@
   overflow: hidden;
   /* Not only while open: it keeps its shape on the way out. */
   flex-direction: column;
-  gap: 8px;
+  --gap: 8px;
+  gap: var(--gap);
   /* Comes up whole from the bar, where its button is, and goes back there a little faster. Never see-through: two texts on top
      of each other cannot be read. */
   transform: translateY(100%);
@@ -34,9 +35,20 @@
 .cook header { display: flex; align-items: center; gap: 10px; min-height: 52px; }
 .cook h2 { font-size: clamp(1.15rem, 5vw, 1.35rem); letter-spacing: 0; }
 .tally { font: 500 clamp(1.15rem, 5vw, 1.35rem)/1 var(--display); font-variant-numeric: tabular-nums; }
-.cook header .plain { margin-left: auto; font-size: clamp(0.95rem, 4.1vw, 1.125rem); line-height: 1.15; }
+.tally { margin-right: auto; }
+.cook header .plain { font-size: clamp(0.95rem, 4.1vw, 1.125rem); line-height: 1.15; }
 .cook #cook-close { flex: none; margin: 0 -10px 0 0; }
-.cook header .plain[hidden] + #cook-close { margin-left: auto; }
+.pill {
+  flex: none;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 2px solid var(--ink);
+  border-radius: 99px;
+  font-weight: 700;
+  transition: transform 140ms var(--ease-out), background-color 120ms ease, color 120ms ease;
+}
+.pill:active { transform: scale(0.96); }
+.pill[aria-pressed='true'] { background: var(--ink); color: var(--back); }
 
 .numbers { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .numbers button {
@@ -65,11 +77,16 @@
   overscroll-behavior: contain;
   container-type: inline-size;
 }
+/* There is more below: the last lines melt away and an arrow says so. */
+.sheet[data-more] { mask-image: linear-gradient(to bottom, #000 calc(100% - 64px), transparent calc(100% - 14px)); }
+.more { display: none; flex: none; align-self: center; width: 26px; height: 26px; margin-top: calc(-26px - var(--gap)); stroke-width: 3; pointer-events: none; }
+.sheet[data-more] + .more { display: block; }
 .sheet:focus { outline: none; }
 .sheet:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
-.sheet .title { display: block; font-size: clamp(1.9rem, 4.6vw, 3.6rem); text-transform: none; letter-spacing: -0.015em; }
+.sheet .title { display: block; font-size: clamp(1.9rem, 4.6vw, 3.6rem); line-height: 1.14; text-transform: none; letter-spacing: -0.015em; }
 .sheet .title :is(.n, .fit) { display: inline; margin: 0; font-size: inherit; line-height: inherit; white-space: normal; }
-.sheet .title .fit { --w: 112; --b: 850; }
+/* The page sets a width for each line of these titles, written in the element itself. Here they are plain text. */
+.sheet .title .fit { --w: 112 !important; --b: 850 !important; }
 .sheet .title ~ .title { margin-top: 4dvh; }
 .sheet .title ~ .title + .glance > span { display: block; }
 .sheet .title ~ .title + .glance > span::first-letter { text-transform: uppercase; }
@@ -79,6 +96,39 @@
 .sheet .glance { margin-top: 1.8dvh; max-width: 30em; font-size: clamp(1.625rem, 3vw, 2.125rem); }
 .sheet .detail { margin-top: 1.8dvh; max-width: 38em; font-size: clamp(1.25rem, 2vw, 1.6rem); }
 
+/* The amounts: in the first step, and in the list with everything. */
+.sheet .dough { max-width: 38rem; margin-top: 1.8dvh; }
+.sheet .dough li { grid-template-columns: 7rem 1fr; gap: 12px; padding: 5px 0; }
+.sheet .amount { font-size: 1.5rem; }
+.sheet .what { font-size: 1.1875rem; }
+.sheet h2 { font-size: clamp(2.1rem, 5vw, 3.4rem); }
+.sheet .yield { font-size: 1.125rem; }
+.sheet h3:not(.title) { margin-top: 3dvh; font: 700 1.5rem/1.2 var(--text); }
+.sheet .note { margin-top: 2dvh; }
+.sheet dl { max-width: 44rem; }
+
+/* Sizes are measured right after they change. With reduced motion every change on the page takes 1 ms, and that would be measured halfway. */
+.sheet, .sheet * { transition: none !important; }
+/* It does not fit: the time and the gaps give way before the text does. */
+.sheet[data-tight] { padding-top: 1.4dvh; }
+.sheet[data-tight] .time { margin-bottom: 1.4dvh; }
+.sheet[data-tight] .time .fit { --cap: 8dvh; }
+.sheet[data-tight] .rest { margin-top: 0.4em; }
+.sheet[data-tight] :is(.glance, .detail, .dough) { margin-top: 1.2dvh; }
+.sheet[data-tight] .title ~ .title { margin-top: 2.4dvh; }
+
+@container (min-width: 900px) {
+  /* Room for the amounts next to the text, and for both lists side by side. */
+  .sheet > div:has(> .time + .title):has(> .dough) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 27rem); column-gap: 5vw; align-content: start; }
+  .sheet > div:has(> .time + .title) > .dough { grid-area: 1 / 2 / span 5; align-self: start; width: 100%; margin-top: 0; }
+  .sheet > div:has(> dl) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 5vw; align-content: start; }
+  .sheet > div > h2 { grid-column: 1 / -1; }
+  .sheet > div:has(> dl) > :is(.dough, .note) { grid-column: 1; }
+  .sheet > div > .note + h3 { grid-area: 2 / 2; }
+  .sheet > div > dl { grid-area: 3 / 2 / span 2; align-self: start; }
+}
+
+.cook footer #cook-back { grid-column: 1 / -1; }
 .cook footer { display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 8px; }
 .cook footer button {
   min-height: 68px;
@@ -95,6 +145,7 @@
 .cook footer button:not([aria-disabled='true']):active { transform: scale(0.97); }
 
 @media (hover: hover) and (pointer: fine) {
+  .pill:not([aria-pressed='true']):hover,
   .numbers button:not([aria-current]):hover,
   .cook footer button:not([aria-disabled='true'], [aria-pressed='true']):hover { background: color-mix(in srgb, var(--ink) 12%, transparent); }
 }
@@ -105,9 +156,29 @@
   .numbers .tick { display: none !important; }
   .cook footer button { min-height: 52px; }
 }
+/* The tally is enough: the name of the screen is still heard. */
+@media (max-width: 479px) {
+  .cook header h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+/* A short phone, and one on its side. */
+@media (max-height: 620px) {
+  .cook { --gap: 6px; }
+  .cook header { min-height: 46px; }
+  .numbers button { min-height: 44px; }
+  .cook footer button { min-height: 54px; }
+}
+@media (max-height: 560px) and (min-width: 560px) {
+  .sheet { padding-block: 6px; }
+  .sheet .time .fit { --cap: 17dvh; }
+  .sheet .title { font-size: 1.6rem; }
+  .sheet .glance { font-size: 1.375rem; }
+  .sheet .detail { font-size: 1.125rem; }
+}
 @media (max-width: 359px) {
-  .cook header { gap: 8px; }
-  .cook :is(h2, .tally) { font-size: 1rem; }
+  .cook header { gap: 6px; }
+  .cook header .plain { font-size: 0.875rem; }
+  .pill { padding: 0 9px; font-size: 0.9375rem; }
+  #cook-close { margin-left: -6px; margin-right: -10px; }
   .cook footer { grid-template-columns: 1fr 1.1fr 1fr; gap: 6px; }
   .cook footer button { padding: 0 2px; font-size: 1.0625rem; }
   .cook footer .done { grid-template-columns: 22px auto; gap: 4px; }

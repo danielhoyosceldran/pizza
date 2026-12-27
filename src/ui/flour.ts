@@ -65,7 +65,7 @@ export function cheer(from: HTMLElement): void {
   let frame = 0, leaving = false;
   const text = words.animate(
     still ? { opacity: [0, 1] } : { opacity: [0, 1], transform: ['translateY(14px) scale(0.96)', 'none'] },
-    { duration: 260, delay: still ? 0 : 260, easing: EASE_OUT, fill: 'both' },
+    { duration: still ? 200 : 260, delay: still ? 0 : 260, easing: EASE_OUT, fill: 'both' },
   );
   const end = (): void => {
     cancelAnimationFrame(frame);
@@ -81,7 +81,7 @@ export function cheer(from: HTMLElement): void {
     leaving = true;
     layer.animate(still ? { opacity: [1, 0] } : { opacity: [1, 0], transform: ['none', 'translateY(24px)'] }, { duration: ms, easing: EASE_OUT, fill: 'forwards' }).finished.then(() => { if (clear === end) end(); }, () => {});
   };
-  const later = setTimeout(() => leave(500), LAST - 500);
+  const later = setTimeout(() => leave(still ? 200 : 500), LAST - 500);
   clear = end;
   // It never gets in the way: the next touch goes through it and sends it off.
   setTimeout(() => {

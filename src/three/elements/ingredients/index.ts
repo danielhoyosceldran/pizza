@@ -1,5 +1,6 @@
 import { Color, Group, type Mesh } from 'three';
 import type { ElementModule, Quality, SharedUniforms, StageContext, Theme, Viewport } from '../../types';
+import { pause } from '../../shared/breathe';
 import { framing, lighting } from './camera';
 import { Decals, DECALS, type DecalId } from './decals';
 import { Grains, PINCH } from './grains';
@@ -49,9 +50,11 @@ export default function createIngredients(): ElementModule<IngredientsAct> {
   let act: IngredientsAct = 'ingredients';
   let progress = 0;
   const heap: Heap = { x: 0, z: 0, radius: 0, height: 0 };
-  const back = new Color();
+  const back = new Color(), gold = new Color();
   const paint = (theme: Theme): void => {
     back.set(BACKDROP[theme]);
+    if (theme === 'light') gold.setRGB(0.8, 0.68, 0.08);
+    else gold.setRGB(2.1, 1.22, 0.12);
     vessel.uniforms.uRoom.value.set(ROOM[theme][0]);
     vessel.uniforms.uMist.value.set(ROOM[theme][1]);
     vessel.uniforms.uRim.value.set(ROOM[theme][2]);
@@ -199,21 +202,25 @@ export default function createIngredients(): ElementModule<IngredientsAct> {
       const grain = await createGrain();
       paper = await createPaper();
       powder = createPowderUniforms(grain);
+      await pause();
       heaps = new Heaps(powder, ctx.quality);
       yeast = createYeast(powder);
       sacks = [];
       for (const shape of SACKS) {
         sacks.push(new Sack(shape, paper, ctx.quality));
-        await new Promise((resolve) => setTimeout(resolve));
+        await pause();
       }
       grains = new Grains(ctx.quality);
       whirl = new Whirl(powder, ctx.quality);
+      await pause();
       liquids = new Liquids(grain, ctx.quality);
       vessel = new Vessel(shared.uShadowColor.value);
       vessel.uniforms.uRays.value = RAYS[ctx.quality];
       vessel.uniforms.uBack.value = liquids.uniforms.uBack.value = back;
+      liquids.uniforms.uGold.value = gold;
       paint(ctx.theme);
       decals = new Decals(shared, grain);
+      await pause();
       root.add(heaps.flour, heaps.pinches, yeast, ...sacks.map((sack) => sack.group), grains.mesh, whirl.mesh, liquids.mesh, vessel.mesh, decals.mesh);
       apply();
     },

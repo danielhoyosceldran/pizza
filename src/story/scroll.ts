@@ -24,8 +24,10 @@ export function followScroll(stage: HTMLElement, show: (act: ActId, progress: nu
   // Never innerHeight: phones change it while the address bar hides, and every scene would jump.
   const measure = (): void => { screen = stage.clientHeight; };
   measure();
+  const upright = matchMedia('(orientation: portrait)');
+  const line = (i: number): number => lineOf(ACTS[i]!, upright.matches);
   const topOf = (i: number): number => sections[i]!.getBoundingClientRect().top + scrollY;
-  const startOf = (i: number): number => (i ? topOf(i) - lineOf(ACTS[i]!) * screen : 0);
+  const startOf = (i: number): number => (i ? topOf(i) - line(i) * screen : 0);
   let queued = false;
   /** Section at the middle of the screen, and how much of it has gone past the top. */
   const place = { i: 0, part: 0 };
@@ -47,12 +49,13 @@ export function followScroll(stage: HTMLElement, show: (act: ActId, progress: nu
   /** The text settles after the first stretch and leaves in the last one. */
   function progressIn(i: number, x: number, length: number): number {
     const act = ACTS[i]!;
-    const enter = i ? Math.min(lineOf(act) * screen, length / 2) : 0;
-    const exit = i + 1 < ACTS.length ? Math.min((1 - lineOf(ACTS[i + 1]!)) * screen, length / 2) : 0;
+    const enter = i ? Math.min(line(i) * screen, length / 2) : 0;
+    // From the moment the text starts to climb. The next section may already be over the end of this one.
+    const exit = i + 1 < ACTS.length ? Math.min(Math.max(0, topOf(i + 1) - line(i + 1) * screen - (topOf(i) + sections[i]!.offsetHeight - screen)), length / 2) : 0;
     const still = length - enter - exit;
     const [from, to] = (still > 0.4 * screen && SCORE[act].held) || SCORE[act].pinned;
     if (x < enter) return mix(0, from, x / enter);
-    if (x > length - exit) return mix(to, 1, clamp01((x - length + exit) / exit));
+    if (exit && x > length - exit) return mix(to, 1, clamp01((x - length + exit) / exit));
     return still > 1 ? mix(from, to, (x - enter) / still) : to;
   }
 

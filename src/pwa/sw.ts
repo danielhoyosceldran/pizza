@@ -29,6 +29,8 @@ self.addEventListener('activate', (event) => {
 
 cleanupOutdatedCaches();
 precacheAndRoute(self.__WB_MANIFEST);
+// The Spanish page also answers without its last slash or with a query. Workbox tests path and query together.
+registerRoute(new NavigationRoute(createHandlerBoundToURL('es/index.html'), { allowlist: [/\/es\/?(\?|$)/] }));
 registerRoute(new NavigationRoute(createHandlerBoundToURL('index.html')));
 
 // Stills, 3D code and assets are heavy: cached on first use, never precached.

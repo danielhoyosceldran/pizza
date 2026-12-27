@@ -30,6 +30,8 @@ export interface OvenUniforms {
   /** Depth of the oven behind its resting place, and 0..1 share of the tray outside. */
   uShift: { value: number };
   uLift: { value: number };
+  /** How far the tray has gone from its place in the world, along z. It rises with the oven. */
+  uSlide: { value: number };
   uOut: { value: number };
   /** Pixels of heat haze, in clip units. */
   uHaze: { value: number };
@@ -55,7 +57,7 @@ export function createUniforms(shared: SharedUniforms): OvenUniforms {
     uHeat: { value: new Vector2() }, uGrill: { value: new Color() }, uLower: { value: new Color() },
     uAmbient: { value: new Color() }, uRoom: { value: new Color() }, uStar: { value: 0 },
     uEnamel: { value: new Color() }, uSpeck: { value: new Color() }, uSpeckWarm: { value: new Color() }, uTray: { value: new Color() },
-    uFade: { value: new Vector2(1, 0) }, uTrayFade: { value: 1 }, uShift: { value: 0 }, uLift: { value: 0 }, uOut: { value: 0 }, uHaze: { value: 0 }, uMirror: { value: new Color() }, uPale: { value: new Vector2() }, uUsed: { value: 0 }, uTrayShine: { value: 0.16 }, uHalo: { value: 0.5 }, uClear: { value: 0 }, uKick: { value: 1 }, uSteam: { value: 0 },
+    uFade: { value: new Vector2(1, 0) }, uTrayFade: { value: 1 }, uShift: { value: 0 }, uLift: { value: 0 }, uSlide: { value: 0 }, uOut: { value: 0 }, uHaze: { value: 0 }, uMirror: { value: new Color() }, uPale: { value: new Vector2() }, uUsed: { value: 0 }, uTrayShine: { value: 0.16 }, uHalo: { value: 0.5 }, uClear: { value: 0 }, uKick: { value: 1 }, uSteam: { value: 0 },
     uWallMap: { value: null }, uBounceMap: { value: null }, uDeckMap: { value: null }, uGlowMap: { value: null }, uWear: { value: null },
   };
 }
@@ -72,7 +74,7 @@ const f = (x: number): string => x.toFixed(5);
 
 /** Hot air bends what is behind it. Everything moves by the same field, so nothing comes apart. */
 const HAZE = /* glsl */ `
-uniform float uTime, uHaze, uShift, uLift;
+uniform float uTime, uHaze, uShift, uLift, uSlide;
 vec4 haze(vec4 clip, float z) {
   vec2 s = clip.xy / max(clip.w, 0.02);
   float t = uTime * 2.1;
@@ -96,13 +98,10 @@ void main() {
   // Everything is worked out in the space of the oven. Only the tray stays behind when the oven moves.
   vAt = position;
   #ifdef DECK
-  vAt.z -= uShift;
+  vAt.z += uSlide - uShift;
   #endif
   vN = normal;
-  vEye = cameraPosition - vec3(0.0, 0.0, uShift);
-  #ifndef DECK
-  vEye.y -= uLift;
-  #endif
+  vEye = cameraPosition - vec3(0.0, uLift, uShift);
   #ifdef WALL
   vMap = uv;
   #endif
@@ -122,7 +121,7 @@ uniform vec3 uGrill, uLower, uAmbient, uRoom, uEnamel, uSpeck, uSpeckWarm, uTray
 uniform float uKick, uClear, uHalo, uTrayShine, uUsed;
 uniform vec3 uMirror;
 uniform vec2 uPale;
-uniform float uTime, uStar, uShift, uOut, uTrayFade;
+uniform float uTime, uStar, uShift, uSlide, uOut, uTrayFade;
 uniform sampler2D uWallMap, uBounceMap, uDeckMap, uGlowMap, uWear;
 varying vec3 vAt; varying vec3 vN; varying vec3 vEye;
 
@@ -138,7 +137,7 @@ vec3 reflected(vec3 p, vec3 r, float rough) {
   bool under = p.y < -0.004 && r.y > 0.0;
   if (under) {
     vec3 q = p - r * (p.y / r.y);
-    under = abs(q.x) < ${f(TRAY.halfWidth)} && abs(q.z + uShift) < ${f(TRAY.halfDepth)};
+    under = abs(q.x) < ${f(TRAY.halfWidth)} && abs(q.z + uShift - uSlide) < ${f(TRAY.halfDepth)};
   }
   vec3 wall = vec3(${f(CAVITY.halfWidth)}, r.y > 0.0 ? ${f(CAVITY.top)} : ${f(-CAVITY.bottom)}, 0.2);
   vec3 to = (sign(r) * wall - p) / (sign(r) * max(abs(r), vec3(1e-4)));
@@ -190,7 +189,7 @@ float ovenAlpha(vec3 at) {
   // The back goes first, the rim of the mouth just behind it: left alone it would be an empty rectangle.
   float rim = smoothstep(0.05, 0.2, z);
   // Only what is seen past the lower edge of the tray clears, not the wall above it.
-  float along = clamp((${f(TRAY.halfDepth)} - uShift - vEye.z) / min(at.z - vEye.z, -1e-4), 0.0, 1.0);
+  float along = clamp((${f(TRAY.halfDepth)} - uShift + uSlide - vEye.z) / min(at.z - vEye.z, -1e-4), 0.0, 1.0);
   return uFade.x * mix(1.0, smoothstep(-0.018, -0.006, mix(vEye.y, at.y, along)), uClear) * (1.0 - smoothstep(0.0, 0.55, uFade.y - 0.12 * rim));
 }
 `;
@@ -267,7 +266,7 @@ const DECK = /* glsl */ `
 ${COMMON}
 void main() {
   vec3 n = normalize(vN), v = normalize(vEye - vAt);
-  vec2 xz = vec2(vAt.x, vAt.z + uShift);
+  vec2 xz = vec2(vAt.x, vAt.z + uShift - uSlide);
   float c = clamp(dot(n, v), 0.02, 1.0);
   float smear = texture2D(uWear, xz * 3.7).r, fine = texture2D(uWear, xz * vec2(5.0, 19.0) + 0.31).g, wide = texture2D(uWear, xz * 1.3 + 0.17).r;
   float flatTop = smoothstep(0.9, 0.99, n.y);

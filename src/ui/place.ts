@@ -26,7 +26,10 @@ function at(height: number): HTMLElement {
   const y = innerHeight * height;
   return sections.findLast((section) => section.getBoundingClientRect().top <= y) ?? sections[0]!;
 }
-export const currentAct = (): ActId => idOf(at(0.5));
+/** In portrait each step starts before the one above has gone (--seam in acts.css), so its border is higher when it takes over. */
+const overlaps = (): boolean => portrait.matches && root.dataset['mode'] === 'story';
+const eye = (): number => (overlaps() ? 0.32 : 0.5);
+export const currentAct = (): ActId => idOf(at(eye()));
 
 /**
  * Light of the page. The 3D calls this from its onMood while data-stage="live" is on <html>,
@@ -42,7 +45,8 @@ function estimateMood(): void {
   const weights = { ambient: 0, cold: 0, fire: 0 };
   const next = sections.find((section) => section.getBoundingClientRect().top > innerHeight * 0.25) ?? sections.at(-1)!;
   const previous = sections[sections.indexOf(next) - 1] ?? next;
-  const amount = Math.min(1, Math.max(0, (innerHeight * 0.9 - next.getBoundingClientRect().top) / (innerHeight * 0.65)));
+  const from = overlaps() ? 0.6 : 0.9;
+  const amount = Math.min(1, Math.max(0, (innerHeight * from - next.getBoundingClientRect().top) / (innerHeight * (from - 0.25))));
   weights[moodOf(next)] += amount;
   weights[moodOf(previous)] += 1 - amount;
   setMood(weights);
@@ -80,10 +84,11 @@ function measureBar(): void {
 
 /** The line over the bar grows with the scroll and ends over the step that is being read. */
 function drawRide(act: HTMLElement): void {
-  const box = act.getBoundingClientRect(), id = idOf(act), middle = innerHeight / 2;
+  const box = act.getBoundingClientRect(), id = idOf(act), middle = innerHeight * eye();
+  const next = sections[sections.indexOf(act) + 1], length = next ? next.getBoundingClientRect().top - box.top : box.height;
   const first = act === sections[0], last = act === sections.at(-1);
   // The middle of the screen goes neither over the start of the page nor past its end.
-  const gone = first ? -box.top / Math.max(1, box.height - middle) : (middle - box.top) / Math.max(1, last ? box.height - middle : box.height);
+  const gone = first ? -box.top / Math.max(1, box.height - middle) : (middle - box.top) / Math.max(1, last ? length - middle : length);
   let part = Math.min(1, Math.max(0, gone));
   // The title shares the item of the ingredients, and the last touch the one of the second bake.
   if (id === 'hero') part /= 2;
@@ -114,15 +119,18 @@ function update(): void {
     if (bottom < 0 || top > innerHeight) continue;
     const gone = `${top > 0 ? -top : Math.max(0, innerHeight - bottom)}px`;
     for (const part of act.querySelectorAll<HTMLElement>('.veil, .window')) part.style.setProperty('--gone', gone);
+    for (const part of act.querySelectorAll<HTMLElement>('.still, .veil')) part.style.opacity = overlaps() && top > innerHeight * 0.3 ? '0' : '';
+    const above = act.querySelector<HTMLElement>('.frame > .time');
+    if (above) above.style.opacity = overlaps() ? String(1 - Math.min(1, Math.max(0, top / innerHeight / 0.09))) : '';
     act.querySelector<HTMLElement>('.text')?.style.setProperty('--read', String(progress(act)));
     const column = act.querySelector<HTMLElement>('.column');
-    column?.style.setProperty('--cut', `calc(var(--scene) - 60px + ${Math.max(0, -column.getBoundingClientRect().top)}px)`);
-    if (column && act.id === 'ingredients') column.style.opacity = portrait.matches ? String(1 - Math.min(1, Math.max(0, (innerHeight - bottom) / innerHeight / 0.14 - 0.14))) : '';
+    column?.style.setProperty('--cut', `${(100 * Math.max(0, -column.getBoundingClientRect().top)) / column.offsetHeight}%`);
+    if (column && act.id === 'ingredients') column.style.opacity = portrait.matches ? String(1 - Math.min(1, Math.max(0, (innerHeight - bottom) / innerHeight / 0.12))) : '';
   }
   if (root.dataset['stage'] !== 'live') estimateMood();
-  bar.dataset['mood'] = moodOf(at(0.95));
+  bar.dataset['mood'] = moodOf(at(overlaps() ? 0.6 : 0.95));
   if (scrollY > 8) root.dataset['begun'] = '';
-  const current = at(0.5), act = idOf(current);
+  const current = at(eye()), act = idOf(current);
   drawRide(current);
   if (act === shown) return;
   if (shown && act !== landed) landed = undefined;
@@ -161,12 +169,12 @@ export function onRelayout(listener: () => void, signal: AbortSignal): void {
 export function keepPlace(change: () => void): void {
   const middle = innerHeight / 2;
   // The nearest piece of text holds the eye better than the section, which can be several screens tall.
-  const pieces = [...at(0.5).querySelectorAll<HTMLElement>('h2, li, p, dl > div, summary')].filter((piece) => piece.offsetParent);
+  const pieces = [...at(eye()).querySelectorAll<HTMLElement>('h2, li, p, dl > div, summary')].filter((piece) => piece.offsetParent);
   const distance = (piece: HTMLElement): number => {
     const box = piece.getBoundingClientRect();
     return Math.abs((box.top + box.bottom) / 2 - middle);
   };
-  const anchor = pieces.length ? pieces.reduce((near, piece) => (distance(piece) < distance(near) ? piece : near)) : at(0.5);
+  const anchor = pieces.length ? pieces.reduce((near, piece) => (distance(piece) < distance(near) ? piece : near)) : at(eye());
   const before = anchor.getBoundingClientRect().top;
   // Restores its own scroll: the browser would correct it twice.
   root.style.overflowAnchor = 'none';
@@ -185,6 +193,26 @@ function measureFrames(): void {
   }
   measureBar();
   turnPages();
+}
+
+/** Number and time of a step in one line, or its title if it has no time. The title itself is still there for screen readers. */
+function briefOf(pane: HTMLElement): HTMLElement {
+  const text = pane.firstElementChild as HTMLElement, made = text.querySelector<HTMLElement>(':scope > .brief');
+  if (made) return made;
+  const line = document.createElement('div');
+  line.className = 'brief';
+  line.ariaHidden = 'true';
+  const number = text.querySelector('.title .n')?.textContent ?? '';
+  for (const lang of ['ca', 'es']) {
+    const words = document.createElement('span');
+    words.lang = lang;
+    const main = text.querySelector(`.time span[lang='${lang}'] .fit`)?.textContent
+      ?? [...text.querySelectorAll(`.title span[lang='${lang}'] .fit`)].map((part) => part.textContent).join(' ');
+    words.textContent = `${number} · ${main}`;
+    line.append(words);
+  }
+  text.append(line);
+  return line;
 }
 
 /**
@@ -223,13 +251,16 @@ function turnPages(): void {
     const gap = detail.offsetTop - end(glance), tail = end(done) - detail.offsetTop;
     const first = Math.max(0, end(glance) - room);
     const kept = first ? undefined : [time, title].find((element) => element && end(element) + gap + tail <= room);
-    const top = kept ? end(kept) + gap : 0;
-    return { first, second: Math.max(0, top + tail - room), lift: detail.offsetTop - top, title: Number(!!kept), time: Number(!!kept && kept === time) };
+    // With no room for the title, one line says which step this is.
+    const line = kept ? null : briefOf(pane), brief = line && line.offsetWidth <= text.offsetWidth && line.offsetHeight + 10 + tail <= room ? line.offsetHeight + 10 : 0;
+    const top = kept ? end(kept) + gap : brief;
+    return { brief, first, second: Math.max(0, top + tail - room), lift: detail.offsetTop - top, title: Number(!!kept), time: Number(!!kept && kept === time) };
   });
   windows.forEach((_, i) => {
     const act = acts[i]!, plan = plans[i];
     act.toggleAttribute('data-pages', !!plan);
     if (!plan) return;
+    act.toggleAttribute('data-brief', plan.brief > 0);
     act.style.setProperty('--first', `${plan.first}px`);
     act.style.setProperty('--second', `${plan.second}px`);
     act.style.setProperty('--lift', `${plan.lift}px`);
@@ -246,9 +277,53 @@ export function useFlow(): void {
   keepPlace(() => (root.dataset['mode'] = 'flow'));
 }
 
+/** Act on the screen and how much of it has gone by, kept for a reload. */
+function keepSpot(): void {
+  const act = at(eye()), box = act.getBoundingClientRect();
+  try {
+    sessionStorage.setItem('spot', JSON.stringify([act.id, -box.top / box.height]));
+  } catch {
+    // The browser finds the place by itself, more or less.
+  }
+}
+/**
+ * Safari comes back to the pixel it was at before turnPages() has made the page longer, or to the step in the address however far
+ * the reader had gone since. The same act and the same part of it hold in every browser, and in the others nothing moves.
+ */
+function backToSpot(): void {
+  let spot: unknown;
+  try {
+    spot = JSON.parse(sessionStorage.getItem('spot') ?? 'null');
+  } catch {
+    return;
+  }
+  if (!Array.isArray(spot)) return;
+  const act = sections.find(({ id }) => id === spot[0]), part = Number(spot[1]);
+  if (!act || !Number.isFinite(part)) return;
+  const go = (): void => {
+    const box = act.getBoundingClientRect(), off = box.top + part * box.height;
+    if (Math.abs(off) > 1) scrollBy({ top: off, behavior: 'instant' });
+  };
+  go();
+  // The browser places the page once more when everything has loaded, unless the reader has begun to move.
+  const moved = new AbortController();
+  for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) addEventListener(type, () => moved.abort(), { signal: moved.signal, passive: true });
+  const again = (): void => {
+    if (!moved.signal.aborted) go();
+  };
+  addEventListener('load', () => {
+    again();
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      again();
+      moved.abort();
+    }));
+  }, { once: true });
+}
+
 function restore(): void {
   const [navigation] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
-  // On a reload or when going back, the browser already knows the exact spot.
+  if (navigation?.type === 'reload') return backToSpot();
+  // When going back, the browser already knows the exact spot.
   if (navigation && navigation.type !== 'navigate') return;
   if (location.hash) {
     // The browser has already gone there, or is about to.
@@ -291,7 +366,10 @@ export function setupPlace(): void {
     if (document.hidden) save('tab', currentAct());
   };
   document.addEventListener('visibilitychange', remember);
-  addEventListener('pagehide', () => save('tab', currentAct()));
+  addEventListener('pagehide', () => {
+    save('tab', currentAct());
+    keepSpot();
+  });
 
   // Links to a part of the page: the browser scrolls after this.
   document.addEventListener('click', (event) => {

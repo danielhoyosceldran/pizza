@@ -98,7 +98,7 @@ function hash(x: number, y: number, z: number, seed: number): [number, number, n
 /** The `count` specks that look largest and brightest from PREHEAT_EYE, over the tray. Deterministic. */
 export function visibleSpecks(count: number, theme: 'light' | 'dark' = 'dark'): Speck[] {
   const { halfWidth, top, back, corner } = CAVITY;
-  const [ex, ey, ez] = PREHEAT_EYE;
+  const [ex, ey, ez] = PREHEAT_EYE, [a, b, d] = TURN;
   // Flat part of each visible wall: a corner, two sides and the normal's axis.
   const walls = [
     { from: [-halfWidth + corner, 0.004, back], u: [2 * (halfWidth - corner), 0, 0], v: [0, top - corner - 0.004, 0], normal: 2 },
@@ -108,19 +108,21 @@ export function visibleSpecks(count: number, theme: 'light' | 'dark' = 'dark'): 
   ];
   const found: { speck: Speck; score: number }[] = [];
   for (const [layer, [size, largest]] of LAYERS[theme].slice(0, count > 150 ? 3 : 2).entries()) {
-    const seen = new Set<string>();
+    const seen = new Set<number>();
     for (const wall of walls) {
       const { from, u, v, normal } = wall;
       const lu = Math.hypot(...u), lv = Math.hypot(...v), step = size * 0.45;
       for (let i = 0; i * step <= lu; i++) for (let j = 0; j * step <= lv; j++) {
         const s = (i * step) / lu, t = (j * step) / lv;
-        const p = [0, 1, 2].map((k) => from[k]! + u[k]! * s + v[k]! * t);
-        const depth = ez - p[2]! + size;
-        if (Math.abs(p[0]! - ex) > depth * 0.72 + size || Math.abs(p[1]! - ey) > depth * 0.5 + size) continue;
-        const cell = TURN.map((r) => Math.floor((p[0]! * r[0] + p[1]! * r[1] + p[2]! * r[2]) / size));
-        const key = cell.join();
+        const x = from[0]! + u[0]! * s + v[0]! * t, y = from[1]! + u[1]! * s + v[1]! * t, z = from[2]! + u[2]! * s + v[2]! * t;
+        const depth = ez - z + size;
+        if (Math.abs(x - ex) > depth * 0.72 + size || Math.abs(y - ey) > depth * 0.5 + size) continue;
+        // Tens of thousands of steps, and most of them end here: nothing is allocated before.
+        const cx = Math.floor((x * a[0] + y * a[1] + z * a[2]) / size), cy = Math.floor((x * b[0] + y * b[1] + z * b[2]) / size), cz = Math.floor((x * d[0] + y * d[1] + z * d[2]) / size);
+        const key = ((cx + 4096) * 8192 + cy + 4096) * 8192 + cz + 4096;
         if (seen.has(key)) continue;
         seen.add(key);
+        const cell = [cx, cy, cz];
         const h = hash(cell[0]!, cell[1]!, cell[2]!, layer * 7919 + 11);
         const low = h.map((n) => (n & 65535) / 65535);
         const m = cell.map((n) => (n + 0.5) * size);
@@ -140,5 +142,5 @@ export function visibleSpecks(count: number, theme: 'light' | 'dark' = 'dark'): 
       }
     }
   }
-  return found.sort((a, b) => b.score - a.score).slice(0, count).map(({ speck }) => speck);
+  return found.sort((one, other) => other.score - one.score).slice(0, count).map(({ speck }) => speck);
 }

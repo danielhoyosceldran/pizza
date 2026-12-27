@@ -375,6 +375,14 @@ details[open]::details-content { grid-template-rows: 1fr; opacity: 1; }
     mask-composite: intersect;
   }
 
+  /* Each step starts --seam before the one above ends, so its title comes in as the button above goes out. What is empty lets the finger through. */
+  .act { --seam: 36svh; }
+  [data-mode='story'] :is(.list, .step) + .step { margin-top: calc(-1 * var(--seam)); }
+  [data-mode='story'] #mix { margin-top: -50svh; }
+  [data-mode='story'] .step + .list { margin-top: -30svh; }
+  [data-mode='story'] .step { pointer-events: none; }
+  [data-mode='story'] .step .text { pointer-events: auto; }
+
   /* The text never climbs over the scene. What does not fit in its half of the screen takes two turns: see turnPages() in place.ts.
      --read, 0..1, is how far the act has gone while its text is pinned. */
   [data-mode='story'] :is(.step, .list) { view-timeline: --act; }
@@ -393,6 +401,8 @@ details[open]::details-content { grid-template-rows: 1fr; opacity: 1; }
   [data-tight] .rest { margin-top: 0.35em; font-size: 1.0625rem; }
   [data-tight] .block .n { margin-bottom: 0.1em; font-size: 1.375rem; }
   [data-tight] .text > * .fit { --cap: 10svh; font-size: calc(var(--squeeze, 1) * min(100cqi / var(--em), var(--cap))); }
+  .brief { display: none; position: absolute; top: 0; left: 0; white-space: nowrap; font: 750 1.25rem/1.2 var(--display); color: var(--title); }
+  [data-mode='story'] .brief { display: block; opacity: 0; }
   [data-pages] .text {
     --turn: clamp(0, (var(--read) - 0.56) * 12, 1);
     --up: calc(-1 * clamp(0, (var(--read) - 0.3) * 4.5, 1) * var(--first));
@@ -401,13 +411,17 @@ details[open]::details-content { grid-template-rows: 1fr; opacity: 1; }
   [data-pages] .title { opacity: max(var(--keep-title), 1 - 2 * var(--turn)); }
   [data-pages] .time { opacity: max(var(--keep-time), 1 - 2 * var(--turn)); }
   /* Out of the screen, not only unseen, until it is its turn: a finger must not find the button. */
+  [data-brief] .brief {
+    translate: calc(max(0, 1 - 2 * var(--turn)) * 200vw) calc((1 - var(--turn)) * 28px - clamp(0, (var(--read) - 0.7) * 4, 1) * var(--second));
+    opacity: calc(2 * var(--turn) - 1);
+  }
   [data-pages] :is(.detail, .done) {
     translate: calc(max(0, 1 - 2 * var(--turn)) * 200vw) calc((1 - var(--turn)) * 28px - var(--lift) - clamp(0, (var(--read) - 0.7) * 4, 1) * var(--second));
     opacity: calc(2 * var(--turn) - 1);
   }
 
   .column { width: auto; margin: 0 var(--gutter); padding-top: var(--scene); }
-  .under-scene .column { mask-image: linear-gradient(to bottom, transparent var(--cut), #000 calc(var(--cut) + 60px)); }
+  .under-scene .column { mask-image: linear-gradient(to bottom, transparent calc(var(--cut) + var(--scene) - 60px), #000 calc(var(--cut) + var(--scene))); }
   .list { --scene: 38svh; }
   .list.ideas { --scene: 54svh; }
   h2 { font-size: clamp(2.2rem, 10.6vw, 5.6rem); }
@@ -415,15 +429,16 @@ details[open]::details-content { grid-template-rows: 1fr; opacity: 1; }
   .column :is(li, summary, a, button) { scroll-margin-top: calc(var(--scene) + 16px); }
 }
 
-/* In portrait the lists pass below the scene: a mask that moves with the scroll hides what goes above --scene. */
+/* In portrait the lists pass below the scene: a mask that moves with the scroll hides what goes above --scene.
+   --cut is a bare percentage because Firefox loses the 100% of a sum when it animates it. */
 @property --cut {
-  syntax: '<length-percentage>';
+  syntax: '<percentage>';
   inherits: false;
-  initial-value: -60px;
+  initial-value: 0%;
 }
 @keyframes pass-below {
-  from { --cut: calc(var(--scene) - 60px); }
-  to { --cut: calc(100% + var(--scene) - 60px); }
+  from { --cut: 0%; }
+  to { --cut: 100%; }
 }
 @property --read {
   syntax: '<number>';
@@ -441,6 +456,7 @@ details[open]::details-content { grid-template-rows: 1fr; opacity: 1; }
   exit 0% { --gone: 0px; }
   exit 100% { --gone: 100svh; }
 }
+@keyframes arrive { from { opacity: 0; } }
 @keyframes above {
   entry 0% { opacity: 0; }
   entry 91% { opacity: 0; }
@@ -451,8 +467,9 @@ details[open]::details-content { grid-template-rows: 1fr; opacity: 1; }
 }
 /* The last lines of the list go before the ingredients rise through their place. */
 @keyframes leave {
-  exit 2% { opacity: 1; }
-  exit 16% { opacity: 0; }
+  exit 0% { opacity: 1; }
+  exit 12% { opacity: 0; }
+  exit 100% { opacity: 0; }
 }
 @supports (animation-timeline: view()) {
   @media (orientation: portrait) {
@@ -464,6 +481,13 @@ details[open]::details-content { grid-template-rows: 1fr; opacity: 1; }
     [data-mode='story'] :is(.veil, .window) {
       animation: pass linear both;
       animation-timeline: --act;
+    }
+    /* The still of a step waits until the text above has gone. */
+    [data-mode='story'] .step :is(.still, .veil),
+    [data-mode='story'] .step + .list :is(.still, .veil) {
+      animation: arrive linear both, pass linear both;
+      animation-timeline: --act;
+      animation-range: entry 64% entry 74%, normal;
     }
     /* Shows up above the scene instead of crossing it. */
     [data-mode='story'] .frame > .time {
@@ -495,6 +519,13 @@ details[open]::details-content { grid-template-rows: 1fr; opacity: 1; }
 }
 @media (orientation: portrait) and (max-height: 650px) {
   .detail { font-size: 1rem; line-height: 1.38; }
+}
+@media (orientation: portrait) and (max-height: 600px) {
+  [data-tight] .glance { margin-top: 1.4svh; font-size: 1.0625rem; line-height: 1.18; }
+  #stretch .detail { font-size: 0.9375rem; line-height: 1.22; }
+  #stretch .text .done { margin-top: 0.6svh; }
+  .text .done { margin-top: 1.2svh; }
+  [data-mode='story'] .window { padding-top: 1.4svh; }
 }
 
 /* A phone on its side. */

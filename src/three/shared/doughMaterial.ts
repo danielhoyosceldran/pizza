@@ -1,4 +1,5 @@
 import { Color, DataTexture, LinearFilter, LinearMipmapLinearFilter, MeshStandardMaterial, RepeatWrapping, RGBAFormat, Vector2 } from 'three';
+import { breathe } from './breathe';
 
 /** Metres covered by one repeat of the noise texture. */
 export const DOUGH_TILE = 0.12;
@@ -49,7 +50,7 @@ float doughLeft(vec3 at, sampler2D noise) {
 `;
 
 /** Tileable value noise, one octave, added to `out`. */
-function addOctave(out: Float32Array, cells: number, gain: number, seed: number): void {
+async function addOctave(out: Float32Array, cells: number, gain: number, seed: number, rest: () => Promise<void> | undefined): Promise<void> {
   const lattice = new Float32Array(cells * cells);
   let state = seed;
   for (let i = 0; i < lattice.length; i++) {
@@ -60,6 +61,7 @@ function addOctave(out: Float32Array, cells: number, gain: number, seed: number)
   }
   const step = cells / SIZE;
   for (let y = 0; y < SIZE; y++) {
+    await rest();
     const fy = y * step;
     const y0 = Math.floor(fy);
     const ty = fy - y0;
@@ -78,8 +80,6 @@ function addOctave(out: Float32Array, cells: number, gain: number, seed: number)
     }
   }
 }
-
-const pause = (): Promise<void> => new Promise((resolve) => setTimeout(resolve));
 
 /** Round gas bubbles just under the skin: many tiny ones, few large, in loose groups. */
 function addBlisters(out: Float32Array): void {
@@ -112,17 +112,17 @@ export async function createDoughNoise(): Promise<DataTexture> {
     [],
   ];
   const data = new Uint8Array(SIZE * SIZE * 4);
-  const field = new Float32Array(SIZE * SIZE);
+  const field = new Float32Array(SIZE * SIZE), rest = breathe();
   for (const [channel, octaves] of recipes.entries()) {
     field.fill(0);
-    for (const [i, [cells, gain]] of octaves.entries()) addOctave(field, cells, gain, 977 * channel + 131 * i + 5);
+    for (const [i, [cells, gain]] of octaves.entries()) await addOctave(field, cells, gain, 977 * channel + 131 * i + 5, rest);
     if (channel === 3) {
       addBlisters(field);
       for (let i = 0; i < field.length; i++) data[i * 4 + 3] = field[i]! * 255;
       break;
     }
     for (let i = 0; i < field.length; i++) data[i * 4 + channel] = Math.max(0, Math.min(255, (field[i]! * 1.25 + 0.5) * 255));
-    await pause();
+    await rest();
   }
   const texture = new DataTexture(data, SIZE, SIZE, RGBAFormat);
   texture.wrapS = texture.wrapT = RepeatWrapping;

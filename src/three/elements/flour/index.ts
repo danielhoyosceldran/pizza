@@ -102,7 +102,8 @@ export default function createFlour(): FlourModule {
     proof(p) {
       const come = clamp01((p - 0.3) / 0.7);
       motes.set(come, 0, ramp(0.3, 0.5, p), ramp(0.8, 0.99, p));
-      veil.set(1.05 * ramp(0.66, 0.96, p), 1.4 * ramp(0.6, 1, p), ramp(0.9, 0.98, p), ramp(0.72, 0.98, p));
+      // Upright, the last gap would frame a piece of the ball: there it closes sooner.
+      veil.set(1.05 * (portrait ? ramp(0.62, 0.82, p) : ramp(0.66, 0.96, p)), 1.4 * ramp(0.6, 1, p), portrait ? ramp(0.69, 0.78, p) : ramp(0.9, 0.98, p), ramp(0.72, 0.98, p));
       // The text of this act has gone by the time the dust closes.
       flour.uQuiet.value = 1 - ramp(0.72, 0.84, p);
     },
@@ -166,13 +167,19 @@ export default function createFlour(): FlourModule {
       flour.uShapes.value = maps.shapes;
       flour.uVeil.value = maps.veil;
       ctx.renderer.initTexture(maps.shapes);
+      await pause();
       ctx.renderer.initTexture(maps.veil);
       await pause();
       grains = new Grains(ctx.uniforms, flour, quality);
+      await pause();
       stars = new Stars(ctx.uniforms, flour, quality);
+      await pause();
       motes = new Motes(ctx.uniforms, flour);
       await pause();
-      paint();
+      for (const part of [veil, stars, motes]) {
+        part.setTheme(theme);
+        await pause();
+      }
       stars.setView(portrait);
       motes.setView(portrait);
       later = [grains.points, stars.trails, stars.heads, motes.points];

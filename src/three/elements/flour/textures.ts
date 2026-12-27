@@ -1,5 +1,5 @@
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, RGBAFormat } from 'three';
-import { pause } from './ease';
+import { breathe, pause } from '../../shared/breathe';
 
 const FINE = 512, COARSE = 256, WIDTH = 1024;
 
@@ -27,9 +27,10 @@ export async function loadClouds(url: string): Promise<CloudMaps> {
   await pause();
   const grey = context.getImageData(0, 0, canvas.width, canvas.height).data;
 
+  const rest = breathe();
   const tile = async (out: Uint8Array, size: number, x0: number, y0: number, from: readonly [number, number], maps: readonly (readonly [number, number])[], wrap: boolean): Promise<void> => {
     for (let j = 0; j < FINE; j++) {
-      if (j % 96 === 95) await pause();
+      await rest();
       // Textures start at the bottom row.
       const row = size - 1 - (y0 + j);
       const v = j * 0.5 - 0.25, v0 = Math.floor(v), fv = v - v0;

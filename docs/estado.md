@@ -1,9 +1,18 @@
 # Estado
 
-- **Fase actual:** 4, integración. Los cinco elementos 3D están aceptados.
-- **Aceptado:** fase 0 publicada (`79a310e`). Historia en `docs/historia.md`. Contrato en `docs/contrato-3d.md`; escenario, luz, calidad, cargador y laboratorio en `src/three/` y `dev/`. Elementos `dough`, `ingredients`, `oven`, `flour` y `pizza` completos.
-- **Pendiente:** fases 4 y 5. Para la fase 5: en oscuro, el limitador de brillo de la harina corta el tono sobre el montón de `ingredients` 0,1 y a la izquierda de `mix` y `stretch`; `folds` 1 → `cold` 0 no empalma del todo (1–2 % de píxeles, viene de `dough`); `dough` falla si se llama a `setProgress` antes de acabar `init`; sin hacer «pasa la luna» en `cold`. Texto sobre la bandeja en `preheat`, `bake1` y `bake2` sin contraste AA en tema claro (fase 4). Tarea larga de 300–480 ms al arrancar en escritorio, origen sin identificar. Tirón de `pizza` tras cargar, sin causa demostrada. Detalles menores de `ingredients`: escalón leve en la línea de agua del vaso y azúcar algo rosado en oscuro.
-- **Agentes activos:** fase 5, ciclo 1, dos revisores que no han construido nada: funcionamiento y rendimiento (`revision/funcional`), y crítica visual y de animación (`revision/visual`), en la carpeta temporal. Fase 4 cerrada y publicada. Pendiente conocido: tirones al hacer scroll nada más cargar; pausa de unos 250 ms al marcar el primer paso; bandeja como rectángulo tenue en bake2 0,97 claro; en 320×568 no caben enteros folds, stretch y bake2.
+- **Fase actual:** cerrada. El usuario pidió parar tras el primer ciclo de la fase 5.
+- **Agentes activos:** ninguno.
+- **Sin comprobar:** móvil real, Safari real, lector de pantalla y memoria de GPU.
+
+## Defectos conocidos
+
+- WebKit a 390 px: al volver atrás desde otra página, la posición se desvía unos 370 px.
+- 768 px, `preheat` 0,94: el horno se aleja un instante sin su base.
+- Escritorio: tirón de 103–123 ms al arrancar.
+- Portada en móvil: 0,9 pantallas sin texto, con la nube de harina.
+- Sin 3D (imágenes fijas), Ideas muestra siempre la base de tomate.
+- 320×568: casi todos los pasos del modo cocina necesitan scroll; lo avisa una flecha.
+- Firefox: fluidez no concluyente en `stretch` (27–29 fps sin pantalla).
 
 ## Para el informe final: incoherencias de la receta (sin corregir)
 

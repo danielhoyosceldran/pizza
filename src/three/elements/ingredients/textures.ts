@@ -1,4 +1,5 @@
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, RGBAFormat } from 'three';
+import { breathe } from '../../shared/breathe';
 
 const SIZE = 512;
 /** Metres covered by one repeat. */
@@ -8,7 +9,7 @@ export const PAPER_TILE = 0.17;
 export const GRAIN_SLOPE = 1.2;
 export const PAPER_SLOPE = 0.9;
 
-const pause = (): Promise<void> => new Promise((resolve) => setTimeout(resolve));
+type Rest = ReturnType<typeof breathe>;
 
 function randomizer(seed: number): () => number {
   let state = seed;
@@ -21,10 +22,11 @@ function randomizer(seed: number): () => number {
 }
 
 /** Tileable value noise, one octave, centred on 0. */
-function addOctave(out: Float32Array, cells: number, gain: number, seed: number): void {
+async function addOctave(out: Float32Array, cells: number, gain: number, seed: number, rest: Rest): Promise<void> {
   const random = randomizer(seed);
   const lattice = Float32Array.from({ length: cells * cells }, () => random() - 0.5);
   for (let y = 0; y < SIZE; y++) {
+    await rest();
     const fy = (y * cells) / SIZE, y0 = Math.floor(fy), ty = fy - y0, sy = ty * ty * (3 - 2 * ty);
     const row0 = (y0 % cells) * cells, row1 = ((y0 + 1) % cells) * cells;
     for (let x = 0; x < SIZE; x++) {
@@ -38,8 +40,9 @@ function addOctave(out: Float32Array, cells: number, gain: number, seed: number)
 }
 
 /** Soft clods of many sizes, most of them tiny, gathered in loose drifts. */
-function addClods(out: Float32Array, drift: Float32Array, count: number, metre: number, random: () => number): void {
+async function addClods(out: Float32Array, drift: Float32Array, count: number, metre: number, random: () => number, rest: Rest): Promise<void> {
   for (let i = 0; i < count; i++) {
+    if (i % 32 === 0) await rest();
     const cx = random() * SIZE, cy = random() * SIZE;
     const radius = 1.3 + 12 * random() ** 7;
     if (drift[Math.floor(cy) * SIZE + Math.floor(cx)]! < (random() - 0.62) * 0.7) continue;
@@ -56,7 +59,7 @@ function addClods(out: Float32Array, drift: Float32Array, count: number, metre: 
 }
 
 /** Upper envelope of tilted, slightly domed plates: flat facets that meet in sharp folds, like crumpled paper. */
-async function addPlates(out: Float32Array, count: number, gain: number, tilt: number, seed: number): Promise<void> {
+async function addPlates(out: Float32Array, count: number, gain: number, tilt: number, seed: number, rest: Rest): Promise<void> {
   const random = randomizer(seed);
   const cells = Math.round(Math.sqrt(count));
   const plates = Array.from({ length: cells * cells }, (_, i) => {
@@ -65,7 +68,7 @@ async function addPlates(out: Float32Array, count: number, gain: number, tilt: n
   });
   const bend = cells * 0.9;
   for (let y = 0; y < SIZE; y++) {
-    if (y && y % 128 === 0) await pause();
+    await rest();
     for (let x = 0; x < SIZE; x++) {
       const px = x / SIZE, py = y / SIZE, gx = Math.floor(px * cells), gy = Math.floor(py * cells);
       let best = -9;
@@ -82,10 +85,11 @@ async function addPlates(out: Float32Array, count: number, gain: number, tilt: n
   }
 }
 
-function pack(height: Float32Array, metre: number, slope: number, blue: (i: number) => number, alpha: (i: number) => number): DataTexture {
+async function pack(height: Float32Array, metre: number, slope: number, blue: (i: number) => number, alpha: (i: number) => number, rest: Rest): Promise<DataTexture> {
   const data = new Uint8Array(SIZE * SIZE * 4);
   const byte = (v: number): number => Math.max(0, Math.min(255, Math.round(v * 255)));
   for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
+    if (!x) await rest();
     const i = y * SIZE + x;
     const dx = (height[y * SIZE + ((x + 1) % SIZE)]! - height[y * SIZE + ((x + SIZE - 1) % SIZE)]!) / (2 * metre);
     const dy = (height[((y + 1) % SIZE) * SIZE + x]! - height[((y + SIZE - 1) % SIZE) * SIZE + x]!) / (2 * metre);
@@ -107,24 +111,23 @@ function pack(height: Float32Array, metre: number, slope: number, blue: (i: numb
 /** RG slope of the clods, B their height (0..1 = 0..2 mm), A slow undulation. */
 export async function createGrain(): Promise<DataTexture> {
   const metre = GRAIN_TILE / SIZE;
-  const slow = new Float32Array(SIZE * SIZE), height = new Float32Array(SIZE * SIZE);
+  const slow = new Float32Array(SIZE * SIZE), height = new Float32Array(SIZE * SIZE), rest = breathe();
   for (const [i, [cells, gain]] of ([[5, 0.5], [11, 0.3], [23, 0.18], [47, 0.1]] as const).entries()) {
-    addOctave(slow, cells, gain, 11 + i);
-    if (i % 2) await pause();
+    await addOctave(slow, cells, gain, 11 + i, rest);
   }
-  addClods(height, slow, 5200, metre, randomizer(5));
-  await pause();
-  for (const [i, [cells, gain]] of ([[60, 0.0005], [128, 0.00028], [256, 0.00016]] as const).entries()) addOctave(height, cells, gain, 71 + i);
-  await pause();
+  await addClods(height, slow, 5200, metre, randomizer(5), rest);
+  await rest();
+  for (const [i, [cells, gain]] of ([[60, 0.0005], [128, 0.00028], [256, 0.00016]] as const).entries()) await addOctave(height, cells, gain, 71 + i, rest);
+  await rest();
   // Hair cracks where the powder slumped: the zero line of a slow noise, only in some places.
   const crack = new Float32Array(SIZE * SIZE);
-  for (const [i, [cells, gain]] of ([[7, 0.6], [17, 0.3], [41, 0.14]] as const).entries()) addOctave(crack, cells, gain, 211 + i);
+  for (const [i, [cells, gain]] of ([[7, 0.6], [17, 0.3], [41, 0.14]] as const).entries()) await addOctave(crack, cells, gain, 211 + i, rest);
   for (let i = 0; i < height.length; i++) {
     const line = Math.max(0, 1 - Math.abs(crack[i]!) / 0.011) * Math.max(0, Math.min(1, slow[i]! * 7));
     height[i]! -= line * 0.0007;
   }
-  await pause();
-  return pack(height, metre, GRAIN_SLOPE, (i) => 0.2 + height[i]! / 0.0025, (i) => 0.5 + slow[i]! * 1.25);
+  await rest();
+  return pack(height, metre, GRAIN_SLOPE, (i) => 0.2 + height[i]! / 0.0025, (i) => 0.5 + slow[i]! * 1.25, rest);
 }
 
 export interface Paper { texture: DataTexture; /** Height in metres at a place of the sheet, for the mesh. */ at(u: number, v: number): number }
@@ -132,14 +135,13 @@ export interface Paper { texture: DataTexture; /** Height in metres at a place o
 /** RG slope of the creases, B worn folds, A fibres. */
 export async function createPaper(): Promise<Paper> {
   const metre = PAPER_TILE / SIZE;
-  const height = new Float32Array(SIZE * SIZE);
+  const height = new Float32Array(SIZE * SIZE), rest = breathe();
   for (const [count, gain, tilt, seed] of [[49, 0.013, 0.8, 3], [49, -0.013, 0.8, 4], [225, 0.0085, 0.8, 5], [225, -0.0085, 0.8, 6], [1156, 0.0035, 0.6, 7], [1156, -0.0035, 0.6, 8]] as const) {
-    await addPlates(height, count, gain, tilt, seed);
-    await pause();
+    await addPlates(height, count, gain, tilt, seed, rest);
   }
   const fibre = new Float32Array(SIZE * SIZE);
-  for (const [i, [cells, gain]] of ([[9, 0.35], [64, 0.25], [256, 0.4]] as const).entries()) addOctave(fibre, cells, gain, 401 + i);
-  await pause();
+  for (const [i, [cells, gain]] of ([[9, 0.35], [64, 0.25], [256, 0.4]] as const).entries()) await addOctave(fibre, cells, gain, 401 + i, rest);
+  await rest();
   const mean = height.reduce((sum, h) => sum + h, 0) / height.length;
   // Folds are where the slope changes fast.
   const fold = (i: number): number => {
@@ -148,7 +150,7 @@ export async function createPaper(): Promise<Paper> {
     return 0.5 + ((height[i]! * 4 - sum) / metre) * 0.32;
   };
   return {
-    texture: pack(height, metre, PAPER_SLOPE, fold, (i) => 0.5 + fibre[i]!),
+    texture: await pack(height, metre, PAPER_SLOPE, fold, (i) => 0.5 + fibre[i]!, rest),
     at: (u, v) => {
       const x = ((Math.floor((u / PAPER_TILE) * SIZE) % SIZE) + SIZE) % SIZE, y = ((Math.floor((v / PAPER_TILE) * SIZE) % SIZE) + SIZE) % SIZE;
       return height[y * SIZE + x]! - mean;

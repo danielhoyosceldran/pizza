@@ -89,3 +89,21 @@ Mismas condiciones que la tabla anterior.
 | Escritorio, 1 pasada | 100 | 100 | 0,27 s | 0 | 0 ms | 469 KB |
 
 **Pendiente:** un tirón aislado de 70 ms en móvil emulado, y una pausa de unos 250 ms la primera vez que se marca un paso (medida por el agente, anterior a esta fase).
+
+## Primer ciclo de revisión
+
+Mismas condiciones que las tablas anteriores. Móvil emulado, no real.
+
+| Recorrido completo, ida y vuelta en 20 s | fps | p95 | Máximo | Fotogramas > 50 ms |
+|---|---|---|---|---|
+| 1440×900, oscuro | 57,0 | 18,1 ms | 19,0 ms | 0 |
+| Móvil emulado 390×844, CPU ×4, claro | 56,7 | 18,1 ms | 35,5 ms | 0 |
+
+| Lighthouse local | Rendimiento | Accesibilidad | LCP | CLS | TBT | Peso |
+|---|---|---|---|---|---|---|
+| Móvil simulado, 3 pasadas | 99–100 | 100 | 0,76–0,93 s | 0 | 50–104 ms | 418 KB |
+| Escritorio, 1 pasada | 100 | 100 | 0,21 s | 0 | 0 ms | 471 KB |
+
+El montaje del 3D se reparte en tareas cortas. Al bajar nada más cargar en móvil emulado, el peor fotograma pasa de unos 250 ms a 89 ms (medido por el agente, 12 recorridos).
+
+**Pendiente:** un tirón de 103–123 ms al arrancar en escritorio (medido por el agente).

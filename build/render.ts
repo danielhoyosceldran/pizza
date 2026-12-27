@@ -192,14 +192,17 @@ const cook = (): string => `
 <h2 id="cook-title">${t(recipe.stepsTitle)}</h2>
 <p class="tally"><span data-tally>0</span>/${recipe.steps.length}</p>
 ${restart}
+<button type="button" class="pill" id="cook-list" aria-pressed="false">${t(recipe.ingredients.title)}</button>
 <button type="button" class="tool" id="cook-close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>${sr(t(ui.close))}</button>
 </header>
 <ol class="numbers">${recipe.steps.map((s) => `<li><button type="button" data-go="${s.id}">${s.n}${sr(` ${t(s.title)}`)}${ready}${TICK}</button></li>`).join('')}</ol>
 <div class="sheet" tabindex="0" role="region" aria-labelledby="cook-title" aria-live="polite"></div>
+<svg class="more" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>
 <footer>
 <button type="button" id="cook-previous">${t(ui.previous)}</button>
 <button type="button" id="cook-done" class="done" aria-pressed="false"><svg class="shape" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/></svg>${TICK}<span>${t(ui.done)}</span></button>
 <button type="button" id="cook-next">${t(ui.next)}</button>
+<button type="button" id="cook-back" hidden>${t(ui.backTo)} <span id="cook-n"></span></button>
 </footer>
 ${news}
 </dialog>`;

@@ -1,5 +1,6 @@
 import { DataUtils, type DataTexture } from 'three';
-import { breathe, createMap, FIELD, HALF, MARKS, shadeUnder, type Fields } from './fields';
+import { breathe } from '../../shared/breathe';
+import { createMap, FIELD, HALF, MARKS, shadeUnder, type Fields } from './fields';
 import { clamp01, createNoise, ramp, randomFrom } from './ease';
 import { HAM, ROUND, SLAB, STRIP } from './garnish';
 import { lobes, place, scatter, spread, strew, type Piece } from './layout';
@@ -36,106 +37,122 @@ export interface Idea {
   fresh?: readonly Garnish[];
 }
 
-const margherita: Idea = {
+const margherita = (): Idea => ({
   sauce: 1.1, dry: 0.82, brown: 0.42, boil: 0.5, oil: 1, spice: 0, fat: 0,
   cheese: [[0.004, 0.028, 0.0235], [-0.058, 0.020, 0.0225], [0.048, -0.022, 0.0225], [-0.022, -0.050, 0.024], [0.058, 0.052, 0.0195], [-0.030, 0.083, 0.0185], [0.026, -0.086, 0.0175], [-0.088, -0.034, 0.0155], [0.094, 0.004, 0.0135]],
   garnish: { basil: place([[-0.012, -0.010, 0.0265], [0.016, 0.004, 0.0245], [-0.006, 0.013, 0.0205], [0.062, 0.020, 0.0225], [-0.062, -0.016, 0.0235], [0.020, 0.074, 0.0225], [0.018, -0.060, 0.0225], [-0.060, 0.058, 0.0195]], 71) },
   fresh: ['basil'],
-};
+});
 
-const marinara: Idea = {
+const marinara = (): Idea => ({
   sauce: 1.35, dry: 0.62, brown: 1, boil: 0, oil: 2, spice: 0, fat: 0, cheese: [],
   garnish: {
     garlic: spread(place([[0.010, 0.012, 0.0116], [-0.034, 0.020, 0.0106], [0.044, 0.030, 0.0121], [0.024, -0.036, 0.0111], [-0.022, -0.034, 0.0124], [-0.066, -0.010, 0.0114], [0.070, -0.012, 0.0103], [0.002, 0.060, 0.0119], [-0.050, 0.056, 0.0108], [-0.058, -0.058, 0.0116], [0.006, -0.080, 0.0114], [0.058, -0.060, 0.0119], [0.048, 0.078, 0.0106], [-0.090, 0.028, 0.0103], [0.092, 0.030, 0.0111], [-0.010, 0.094, 0.0100], [-0.028, -0.092, 0.0098], [-0.006, -0.010, 0.0100], [0.020, 0.020, 0.0098], [-0.046, 0.030, 0.0095]], 83), 1.05),
     herbs: scatter(230, 0.106, 0.0011, 0.0034, 87),
   },
-};
+});
 
-const diavola: Idea = {
+const diavola = (): Idea => ({
   sauce: 1, dry: 1, brown: 1, boil: 0.55, oil: 1, spice: 1, fat: 1,
   cheese: [[0.016, 0.020, 0.0215], [-0.048, 0.044, 0.0205], [-0.040, -0.034, 0.0225], [0.054, -0.032, 0.0205], [0.066, 0.046, 0.0190], [0.006, 0.086, 0.0175], [0.010, -0.078, 0.0195], [-0.092, 0.006, 0.0165], [-0.074, -0.066, 0.0125], [0.096, 0.004, 0.0130]],
   garnish: { pepperoni: spread(place([[0.002, -0.006, 0.0200], [0.040, 0.012, 0.0185], [-0.034, 0.016, 0.0195], [0.018, -0.046, 0.0190], [-0.024, -0.052, 0.0180], [0.012, 0.050, 0.0195], [-0.030, 0.066, 0.0185], [0.052, 0.058, 0.0180], [0.076, 0.012, 0.0185], [0.064, -0.040, 0.0190], [0.034, -0.084, 0.0180], [-0.026, -0.092, 0.0175], [-0.068, -0.030, 0.0190], [-0.076, 0.030, 0.0185], [0.022, 0.092, 0.0165], [-0.068, -0.072, 0.0160]], 101), 0.92) },
-};
+});
 
-const quattroFormaggi: Idea = {
+const quattroFormaggi = (): Idea => ({
   sauce: 0, dry: 1, brown: 1, boil: 1, oil: 0, spice: 0, fat: 0,
   cheese: [[0.004, 0.010, 0.0388], [-0.050, 0.030, 0.0353], [0.054, 0.026, 0.0342], [0.028, -0.042, 0.0365], [-0.032, -0.044, 0.0376], [0.012, 0.070, 0.0331], [-0.076, -0.018, 0.0274], [0.080, -0.022, 0.0262], [-0.036, 0.082, 0.0239], [0.066, 0.068, 0.0228], [-0.008, -0.088, 0.0251], [0.054, -0.076, 0.0239], [-0.070, -0.066, 0.0228], [-0.088, 0.044, 0.0194]],
   yellow: [[-0.052, 0.036, 0.024], [0.056, 0.012, 0.024], [-0.012, -0.066, 0.025], [0.030, 0.084, 0.020], [-0.084, -0.036, 0.017], [0.070, -0.066, 0.018]],
   blue: [[0.012, 0.020, 0.0135], [-0.032, -0.014, 0.0125], [0.034, -0.040, 0.0140], [-0.018, 0.068, 0.0125], [0.076, 0.050, 0.0120], [-0.078, 0.006, 0.0120], [-0.050, -0.066, 0.0125], [0.016, -0.092, 0.0110], [0.092, -0.016, 0.0100], [-0.064, 0.072, 0.0095]],
   garnish: { parmesan: scatter(190, 0.106, 0.0018, 0.0050, 131) },
-};
-
-const [hamOver, mushrooms] = strew([{ count: 7, size: [0.0265, 0.0310], reach: 0.92, kind: HAM.fresh, wide: 0.75 }, { count: 13, size: [0.0135, 0.0165], reach: 0.80, kind: SLAB.mushroom, wide: 0.8 }], 211);
-const prosciuttoFunghi: Idea = {
-  sauce: 1, dry: 0.9, brown: 0.75, boil: 0.5, oil: 0, spice: 0, fat: 0,
-  cheese: [[0.010, 0.018, 0.0275], [-0.052, 0.030, 0.0255], [0.050, -0.026, 0.0265], [-0.030, -0.044, 0.0275], [0.060, 0.048, 0.0235], [-0.008, 0.080, 0.0225], [0.020, -0.084, 0.0215], [-0.086, -0.020, 0.0195], [0.094, 0.008, 0.0165], [-0.066, 0.074, 0.0145]],
-  garnish: { slabs: mushrooms!, ham: hamOver! }, fresh: ['ham'],
-};
-
-/** Anchovies like the spokes of a wheel, as this pizza is always drawn, by an unsteady hand. */
-const anchovies: readonly Piece[] = Array.from({ length: 8 }, (_, i) => {
-  const random = randomFrom(500 + i * 17), a = (i / 8) * 6.283 + 0.35 * (random() - 0.5), r = 0.060 + 0.010 * (random() - 0.5);
-  return { x: Math.cos(a) * r, z: Math.sin(a) * r, yaw: a + 0.4 * (random() - 0.5), size: 0.031 + 0.005 * random(), order: (i + random()) / 8, seeds: [random(), random(), random()], kind: STRIP.anchovy, wide: 0.2 };
 });
-const olives: readonly Piece[] = spread(Array.from({ length: 17 }, (_, i) => {
-  const random = randomFrom(700 + i * 13), a = ((i % 8) + 0.5) / 8 * 6.283 + 0.25 * (random() - 0.5), r = i < 8 ? 0.082 + 0.012 * random() : (i < 16 ? 0.045 + 0.010 * random() : 0.004);
-  return { x: Math.cos(a) * r, z: Math.sin(a) * r, yaw: random() * 6.283, size: 0.0068 + 0.0016 * random(), order: random(), seeds: [random(), random(), random()], kind: ROUND.olive };
-}), 1.1);
-const napoli: Idea = {
-  sauce: 1.25, dry: 0.72, brown: 0.8, boil: 0.5, oil: 0, spice: 0, fat: 0,
-  cheese: [[0.020, 0.012, 0.0165], [-0.050, 0.042, 0.0160], [0.064, -0.034, 0.0155], [-0.044, -0.050, 0.0165], [0.036, 0.074, 0.0150], [0.004, -0.088, 0.0130], [-0.090, 0.000, 0.0120]],
-  garnish: { strips: anchovies, rounds: olives, herbs: scatter(130, 0.104, 0.0011, 0.0030, 97) },
+
+const prosciuttoFunghi = (): Idea => {
+  const [hamOver, mushrooms] = strew([{ count: 7, size: [0.0265, 0.0310], reach: 0.92, kind: HAM.fresh, wide: 0.75 }, { count: 13, size: [0.0135, 0.0165], reach: 0.80, kind: SLAB.mushroom, wide: 0.8 }], 211);
+  return {
+    sauce: 1, dry: 0.9, brown: 0.75, boil: 0.5, oil: 0, spice: 0, fat: 0,
+    cheese: [[0.010, 0.018, 0.0275], [-0.052, 0.030, 0.0255], [0.050, -0.026, 0.0265], [-0.030, -0.044, 0.0275], [0.060, 0.048, 0.0235], [-0.008, 0.080, 0.0225], [0.020, -0.084, 0.0215], [-0.086, -0.020, 0.0195], [0.094, 0.008, 0.0165], [-0.066, 0.074, 0.0145]],
+    garnish: { slabs: mushrooms!, ham: hamOver! }, fresh: ['ham'],
+  };
 };
 
-const [quarters, browned, hamBaked] = strew([{ count: 10, size: [0.0205, 0.0245], reach: 0.78, kind: SLAB.artichoke, wide: 0.85 }, { count: 9, size: [0.0125, 0.0150], reach: 0.80, kind: SLAB.mushroom, wide: 0.8 }, { count: 7, size: [0.0175, 0.0210], reach: 0.80, kind: HAM.baked, wide: 0.75 }], 239);
-const capricciosa: Idea = {
-  sauce: 1.1, dry: 1, brown: 1, boil: 0.7, oil: 0, spice: 0, fat: 0,
-  cheese: [[0.000, 0.022, 0.0255], [-0.056, 0.010, 0.0235], [0.052, 0.018, 0.0245], [0.018, -0.044, 0.0250], [-0.040, -0.058, 0.0225], [-0.030, 0.076, 0.0215], [0.044, 0.078, 0.0190], [0.078, -0.044, 0.0195], [-0.092, -0.022, 0.0140]],
-  garnish: { slabs: [...quarters!, ...browned!], ham: hamBaked! },
-};
-
-/** Sprigs pulled apart: no two have the same needles. */
-const rosemary: readonly Piece[] = strew([{ count: 13, size: [0.006, 0.009], reach: 1.1 }], 263)[0]!.flatMap((sprig, i) => {
-  const random = randomFrom(900 + i * 7);
-  return Array.from({ length: 4 + (i % 4) }, (_, k): Piece => {
-    const along = (k / 7 - 0.5 + 0.12 * random()) * sprig.size * 1.7, side = random() < 0.5 ? 1 : -1, open = side * (0.15 + 0.95 * random() * random());
-    const reach = sprig.size * 0.35, a = sprig.yaw + open;
-    return { x: sprig.x + Math.cos(sprig.yaw) * along + Math.cos(a) * reach, z: sprig.z + Math.sin(sprig.yaw) * along + Math.sin(a) * reach, yaw: a, size: sprig.size * (0.40 + 0.5 * random()), order: sprig.order, seeds: [random(), random(), random()], kind: STRIP.rosemary };
+const napoli = (): Idea => {
+  /** Anchovies like the spokes of a wheel, as this pizza is always drawn, by an unsteady hand. */
+  const anchovies: readonly Piece[] = Array.from({ length: 8 }, (_, i) => {
+    const random = randomFrom(500 + i * 17), a = (i / 8) * 6.283 + 0.35 * (random() - 0.5), r = 0.060 + 0.010 * (random() - 0.5);
+    return { x: Math.cos(a) * r, z: Math.sin(a) * r, yaw: a + 0.4 * (random() - 0.5), size: 0.031 + 0.005 * random(), order: (i + random()) / 8, seeds: [random(), random(), random()], kind: STRIP.anchovy, wide: 0.2 };
   });
-});
-const [potatoes] = strew([{ count: 27, size: [0.0170, 0.0215], reach: 0.74, kind: ROUND.potato }], 251);
-const [onions] = strew([{ count: 26, size: [0.0100, 0.0165], reach: 0.6, kind: STRIP.onion }], 257);
-const biancaPatata: Idea = {
-  sauce: 0, dry: 1, brown: 0.8, boil: 0.6, oil: 1, spice: 0, fat: 0,
-  cheese: [[0.020, 0.030, 0.0200], [-0.046, -0.010, 0.0205], [0.046, -0.040, 0.0190], [-0.030, 0.066, 0.0185], [0.070, 0.036, 0.0165], [-0.014, -0.074, 0.0180], [-0.086, 0.030, 0.0135]],
-  garnish: { rounds: potatoes!, strips: [...onions!, ...rosemary] },
+  const olives: readonly Piece[] = spread(Array.from({ length: 17 }, (_, i) => {
+    const random = randomFrom(700 + i * 13), a = ((i % 8) + 0.5) / 8 * 6.283 + 0.25 * (random() - 0.5), r = i < 8 ? 0.082 + 0.012 * random() : (i < 16 ? 0.045 + 0.010 * random() : 0.004);
+    return { x: Math.cos(a) * r, z: Math.sin(a) * r, yaw: random() * 6.283, size: 0.0068 + 0.0016 * random(), order: random(), seeds: [random(), random(), random()], kind: ROUND.olive };
+  }), 1.1);
+  return {
+    sauce: 1.25, dry: 0.72, brown: 0.8, boil: 0.5, oil: 0, spice: 0, fat: 0,
+    cheese: [[0.020, 0.012, 0.0165], [-0.050, 0.042, 0.0160], [0.064, -0.034, 0.0155], [-0.044, -0.050, 0.0165], [0.036, 0.074, 0.0150], [0.004, -0.088, 0.0130], [-0.090, 0.000, 0.0120]],
+    garnish: { strips: anchovies, rounds: olives, herbs: scatter(130, 0.104, 0.0011, 0.0030, 97) },
+  };
 };
 
-const [courgettes, aubergines, peppers] = strew([{ count: 12, size: [0.0125, 0.0150], reach: 0.88, kind: ROUND.courgette }, { count: 9, size: [0.0170, 0.0205], reach: 0.84, kind: ROUND.aubergine }, { count: 15, size: [0.0150, 0.0205], reach: 0.55, kind: STRIP.pepper, wide: 0.35 }], 277);
-const vegetariana: Idea = {
-  sauce: 1, dry: 0.95, brown: 0.8, boil: 0.5, oil: 0, spice: 0, fat: 0,
-  cheese: [[0.006, 0.010, 0.0215], [-0.050, 0.034, 0.0200], [0.050, 0.026, 0.0205], [0.016, -0.052, 0.0215], [-0.046, -0.044, 0.0200], [0.006, 0.076, 0.0185], [0.078, -0.030, 0.0165], [-0.088, -0.006, 0.0135]],
-  garnish: { rounds: [...aubergines!, ...courgettes!], strips: peppers! },
+const capricciosa = (): Idea => {
+  const [quarters, browned, hamBaked] = strew([{ count: 10, size: [0.0205, 0.0245], reach: 0.78, kind: SLAB.artichoke, wide: 0.85 }, { count: 9, size: [0.0125, 0.0150], reach: 0.80, kind: SLAB.mushroom, wide: 0.8 }, { count: 7, size: [0.0175, 0.0210], reach: 0.80, kind: HAM.baked, wide: 0.75 }], 239);
+  return {
+    sauce: 1.1, dry: 1, brown: 1, boil: 0.7, oil: 0, spice: 0, fat: 0,
+    cheese: [[0.000, 0.022, 0.0255], [-0.056, 0.010, 0.0235], [0.052, 0.018, 0.0245], [0.018, -0.044, 0.0250], [-0.040, -0.058, 0.0225], [-0.030, 0.076, 0.0215], [0.044, 0.078, 0.0190], [0.078, -0.044, 0.0195], [-0.092, -0.022, 0.0140]],
+    garnish: { slabs: [...quarters!, ...browned!], ham: hamBaked! },
+  };
 };
 
-/** Torn burrata first, in uneven lumps, and the cherry tomatoes in the gaps. */
-const dressed = spread([[-0.040, 0.040, 0.0215], [0.034, 0.030, 0.0200], [0.004, -0.028, 0.0225], [-0.066, -0.034, 0.0170], [0.066, -0.026, 0.0185], [0.010, 0.082, 0.0160], [-0.018, -0.082, 0.0165],
-  ...Array.from({ length: 14 }, (_, i) => { const a = i * 2.39996 + 0.9, r = 0.093 * Math.sqrt((i + 0.6) / 14); return [Math.cos(a) * r, Math.sin(a) * r, 0.0090 + 0.0016 * ((i * 0.618) % 1)]; }),
-].map(([x, z, size], i): Piece => {
-  const random = randomFrom(1300 + i * 19);
-  return { x: x!, z: z!, size: size!, yaw: random() * 6.283, order: i < 7 ? (i + random()) / 8 : (i - 7 + random()) / 14, seeds: [random(), random(), random()], wide: 1, ...(i < 7 ? {} : { kind: ROUND.cherry }) };
-}), 1.02);
-const torn = dressed.slice(0, 7), cherries = dressed.slice(7);
-const burrataPesto: Idea = {
-  sauce: 0, dry: 1, brown: 0.62, boil: 0.6, oil: 0, spice: 0, fat: 0,
-  cheese: [[0.006, 0.012, 0.0360], [-0.052, 0.026, 0.0330], [0.054, 0.030, 0.0325], [0.026, -0.046, 0.0340], [-0.036, -0.046, 0.0345], [0.004, 0.076, 0.0290], [0.080, -0.022, 0.0230], [-0.080, -0.022, 0.0230], [-0.006, -0.090, 0.0215], [-0.052, 0.076, 0.0200], [0.056, -0.076, 0.0200], [0.060, 0.076, 0.0190]],
-  pesto: [[-0.022, 0.024, 0.0130], [0.036, 0.000, 0.0145], [-0.054, -0.024, 0.0135], [0.012, 0.064, 0.0140], [0.060, 0.050, 0.0115], [0.010, -0.044, 0.0130], [-0.066, 0.046, 0.0120], [0.070, -0.040, 0.0125], [-0.026, -0.078, 0.0125], [0.040, -0.082, 0.0100], [-0.094, 0.006, 0.0085]],
-  cream: torn.map(({ x, z, size }) => [x, z, size * 1.05] as const),
-  garnish: { burrata: torn, rounds: cherries }, fresh: ['burrata', 'rounds'],
+const biancaPatata = (): Idea => {
+  /** Sprigs pulled apart: no two have the same needles. */
+  const rosemary: readonly Piece[] = strew([{ count: 13, size: [0.006, 0.009], reach: 1.1 }], 263)[0]!.flatMap((sprig, i) => {
+    const random = randomFrom(900 + i * 7);
+    return Array.from({ length: 4 + (i % 4) }, (_, k): Piece => {
+      const along = (k / 7 - 0.5 + 0.12 * random()) * sprig.size * 1.7, side = random() < 0.5 ? 1 : -1, open = side * (0.15 + 0.95 * random() * random());
+      const reach = sprig.size * 0.35, a = sprig.yaw + open;
+      return { x: sprig.x + Math.cos(sprig.yaw) * along + Math.cos(a) * reach, z: sprig.z + Math.sin(sprig.yaw) * along + Math.sin(a) * reach, yaw: a, size: sprig.size * (0.40 + 0.5 * random()), order: sprig.order, seeds: [random(), random(), random()], kind: STRIP.rosemary };
+    });
+  });
+  const [potatoes] = strew([{ count: 27, size: [0.0170, 0.0215], reach: 0.74, kind: ROUND.potato }], 251);
+  const [onions] = strew([{ count: 26, size: [0.0100, 0.0165], reach: 0.6, kind: STRIP.onion }], 257);
+  return {
+    sauce: 0, dry: 1, brown: 0.8, boil: 0.6, oil: 1, spice: 0, fat: 0,
+    cheese: [[0.020, 0.030, 0.0200], [-0.046, -0.010, 0.0205], [0.046, -0.040, 0.0190], [-0.030, 0.066, 0.0185], [0.070, 0.036, 0.0165], [-0.014, -0.074, 0.0180], [-0.086, 0.030, 0.0135]],
+    garnish: { rounds: potatoes!, strips: [...onions!, ...rosemary] },
+  };
 };
 
-/** By position in `recipe.ideas`. */
-export const IDEAS: readonly Idea[] = [margherita, marinara, diavola, quattroFormaggi, prosciuttoFunghi, napoli, capricciosa, biancaPatata, vegetariana, burrataPesto];
+const vegetariana = (): Idea => {
+  const [courgettes, aubergines, peppers] = strew([{ count: 12, size: [0.0125, 0.0150], reach: 0.88, kind: ROUND.courgette }, { count: 9, size: [0.0170, 0.0205], reach: 0.84, kind: ROUND.aubergine }, { count: 15, size: [0.0150, 0.0205], reach: 0.55, kind: STRIP.pepper, wide: 0.35 }], 277);
+  return {
+    sauce: 1, dry: 0.95, brown: 0.8, boil: 0.5, oil: 0, spice: 0, fat: 0,
+    cheese: [[0.006, 0.010, 0.0215], [-0.050, 0.034, 0.0200], [0.050, 0.026, 0.0205], [0.016, -0.052, 0.0215], [-0.046, -0.044, 0.0200], [0.006, 0.076, 0.0185], [0.078, -0.030, 0.0165], [-0.088, -0.006, 0.0135]],
+    garnish: { rounds: [...aubergines!, ...courgettes!], strips: peppers! },
+  };
+};
+
+const burrataPesto = (): Idea => {
+  /** Torn burrata first, in uneven lumps, and the cherry tomatoes in the gaps. */
+  const dressed = spread([[-0.040, 0.040, 0.0215], [0.034, 0.030, 0.0200], [0.004, -0.028, 0.0225], [-0.066, -0.034, 0.0170], [0.066, -0.026, 0.0185], [0.010, 0.082, 0.0160], [-0.018, -0.082, 0.0165],
+    ...Array.from({ length: 14 }, (_, i) => { const a = i * 2.39996 + 0.9, r = 0.093 * Math.sqrt((i + 0.6) / 14); return [Math.cos(a) * r, Math.sin(a) * r, 0.0090 + 0.0016 * ((i * 0.618) % 1)]; }),
+  ].map(([x, z, size], i): Piece => {
+    const random = randomFrom(1300 + i * 19);
+    return { x: x!, z: z!, size: size!, yaw: random() * 6.283, order: i < 7 ? (i + random()) / 8 : (i - 7 + random()) / 14, seeds: [random(), random(), random()], wide: 1, ...(i < 7 ? {} : { kind: ROUND.cherry }) };
+  }), 1.02);
+  const torn = dressed.slice(0, 7), cherries = dressed.slice(7);
+  return {
+    sauce: 0, dry: 1, brown: 0.62, boil: 0.6, oil: 0, spice: 0, fat: 0,
+    cheese: [[0.006, 0.012, 0.0360], [-0.052, 0.026, 0.0330], [0.054, 0.030, 0.0325], [0.026, -0.046, 0.0340], [-0.036, -0.046, 0.0345], [0.004, 0.076, 0.0290], [0.080, -0.022, 0.0230], [-0.080, -0.022, 0.0230], [-0.006, -0.090, 0.0215], [-0.052, 0.076, 0.0200], [0.056, -0.076, 0.0200], [0.060, 0.076, 0.0190]],
+    pesto: [[-0.022, 0.024, 0.0130], [0.036, 0.000, 0.0145], [-0.054, -0.024, 0.0135], [0.012, 0.064, 0.0140], [0.060, 0.050, 0.0115], [0.010, -0.044, 0.0130], [-0.066, 0.046, 0.0120], [0.070, -0.040, 0.0125], [-0.026, -0.078, 0.0125], [0.040, -0.082, 0.0100], [-0.094, 0.006, 0.0085]],
+    cream: torn.map(({ x, z, size }) => [x, z, size * 1.05] as const),
+    garnish: { burrata: torn, rounds: cherries }, fresh: ['burrata', 'rounds'],
+  };
+};
+
+const once = (make: () => Idea): (() => Idea) => {
+  let made: Idea | undefined;
+  return () => (made ??= make());
+};
+/** By position in `recipe.ideas`. Sharing out the toppings takes a while, so each one is made the first time it is asked for. */
+export const IDEAS: readonly (() => Idea)[] = [margherita, marinara, diavola, quattroFormaggi, prosciuttoFunghi, napoli, capricciosa, biancaPatata, vegetariana, burrataPesto].map(once);
 export const PLAIN: Idea = { sauce: 1, dry: 0.9, brown: 1, boil: 0, oil: 0, spice: 0, fat: 0, cheese: [], garnish: {} };
 
 /** A bent strip shades along its own arc, the one `strips` draws, and not along a straight line. */

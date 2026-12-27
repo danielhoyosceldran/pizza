@@ -221,7 +221,24 @@ svg {
 }
 .cheer p > span { display: grid; }
 .cheer b { font-weight: inherit; }
-/* No cloud behind them. */
+/* Without the cloud they are a short note over the bar, out of the way of the text. */
 @media (prefers-reduced-motion: reduce) {
-  .cheer p { padding: 0.3em 0.4em; border-radius: 0.25em; background: #fbeedb; }
+  .cheer p {
+    top: auto;
+    bottom: calc(var(--bar) + 12px);
+    padding: 12px 20px;
+    border-radius: 99px;
+    background: #fbeedb;
+    font: 800 1.25rem/1.1 var(--display);
+    text-transform: none;
+    translate: -50% 0;
+    -webkit-text-stroke: 0;
+  }
+  .cheer p > span { display: block; }
+  .cook .cheer p { bottom: calc(max(12px, var(--safe)) + 80px); }
 }
+@media (prefers-reduced-motion: reduce) and (max-height: 620px) {
+  .cook .cheer p { bottom: calc(max(12px, var(--safe)) + 66px); }
+}
+/* The name of an idea stays as it is when it opens: a wider one would be set again in each frame, and could need another line. */
+html .ideas details[data-idea] > summary { --w: 104; --b: 800; transition: none; }

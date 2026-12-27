@@ -1,6 +1,6 @@
 import { DataTexture, DataUtils, HalfFloatType, LinearFilter, RepeatWrapping, RGBAFormat, type Texture, UnsignedByteType, LinearMipmapLinearFilter } from 'three';
 import { CAVITY } from '../../shared/enamel';
-import { pause } from './ease';
+import { breathe } from '../../shared/breathe';
 import { grillPath, lowerPath, TRAY, wallAt, type P3 } from './shape';
 
 /** Part of the plane at tray height that has its own light map: it goes past the mouth, for when the oven moves away. */
@@ -70,6 +70,7 @@ export interface OvenLight {
 }
 
 export async function createLight(): Promise<OvenLight> {
+  const rest = breathe();
   const grill = line(grillPath(0.018)), lower = line(lowerPath(0.022));
   const p: number[] = [0, 0, 0], n: number[] = [0, 0, 0], a: [number, number] = [0, 0], b: [number, number] = [0, 0];
 
@@ -82,7 +83,7 @@ export async function createLight(): Promise<OvenLight> {
         receive(lower, p, n, b);
         values.set([a[0], b[0], a[1], b[1]], (j * width + i) * 4);
       }
-      if (j % 12 === 11) await pause();
+      await rest();
     }
     return values;
   };
@@ -124,7 +125,7 @@ export async function createLight(): Promise<OvenLight> {
       gather(p, n, sum);
       bounce.set(sum, (j * cw + i) * 4);
     }
-    if (j % 4 === 3) await pause();
+    await rest();
   }
 
   const deck = new Float32Array(DECK[0] * DECK[1] * 4);
@@ -138,7 +139,7 @@ export async function createLight(): Promise<OvenLight> {
       gather(p, n, sum);
       deck.set([a[1], sum[2]!, 0, 0], (j * DECK[0] + i) * 4);
     }
-    if (j % 16 === 15) await pause();
+    await rest();
   }
 
   // Distance to the tube at 2.5 mm per texel, then four profiles of growing width.
@@ -146,7 +147,7 @@ export async function createLight(): Promise<OvenLight> {
   const glow = new Float32Array(gw * gh * 4);
   const fine = grillPath(0.006);
   const widths = [0.0032, 0.009, 0.024, 0.06];
-  for (const [i, q] of fine.entries()) {
+  for (const q of fine) {
     const reach = 0.15;
     const cx = (q[0] / (2 * CAVITY.halfWidth) + 0.5) * gw, cy = ((q[2] + 0.2) / 0.4) * gh;
     const texel = (2 * CAVITY.halfWidth) / gw;
@@ -161,7 +162,7 @@ export async function createLight(): Promise<OvenLight> {
         glow[at + k]! += (Math.exp(-d2 / (w * w)) * 0.006 * 0.0066) / (Math.PI * w * w);
       }
     }
-    if (i % 40 === 39) await pause();
+    await rest();
   }
 
   const textures = { wall: pack(wall, ...WALL), bounce: pack(bounce, cw, ch), deck: pack(deck, ...DECK), glow: pack(glow, gw, gh) };
@@ -185,7 +186,7 @@ export async function createLight(): Promise<OvenLight> {
 
 /** Tileable: r cloudy smears, g fine lines along x. For the metal of the tray. */
 export async function createWear(): Promise<DataTexture> {
-  const size = 256, data = new Uint8Array(size * size * 4);
+  const size = 256, data = new Uint8Array(size * size * 4), rest = breathe();
   let state = 90210;
   const random = (): number => {
     state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
@@ -195,17 +196,19 @@ export async function createWear(): Promise<DataTexture> {
   for (const [cells, gain] of [[4, 0.42], [9, 0.28], [23, 0.18], [61, 0.12]] as const) {
     const lattice = Float32Array.from({ length: cells * cells }, random);
     for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      if (!x) await rest();
       const fx = (x / size) * cells, fy = (y / size) * cells, x0 = Math.floor(fx), y0 = Math.floor(fy);
       const tx = (fx - x0) ** 2 * (3 - 2 * (fx - x0)), ty = (fy - y0) ** 2 * (3 - 2 * (fy - y0));
       const v = (i: number, j: number): number => lattice[((y0 + j) % cells) * cells + ((x0 + i) % cells)]!;
       field[y * size + x]! += gain * ((v(0, 0) * (1 - tx) + v(1, 0) * tx) * (1 - ty) + (v(0, 1) * (1 - tx) + v(1, 1) * tx) * ty);
     }
-    await pause();
   }
+  await rest();
   for (let i = 0; i < 900; i++) {
     const y = Math.floor(random() * size), x = Math.floor(random() * size), long = 20 + random() * 200, dark = (random() - 0.5) * 0.7;
     for (let k = 0; k < long; k++) lines[y * size + ((x + k) % size)]! += dark * Math.sin((k / long) * Math.PI);
   }
+  await rest();
   for (let i = 0; i < size * size; i++) {
     data[i * 4] = Math.min(255, field[i]! * 255);
     data[i * 4 + 1] = Math.max(0, Math.min(255, (0.5 + lines[i]! * 0.5) * 255));

@@ -63,3 +63,4 @@
 - **En móvil, el paso actual de la barra abre la lista completa.** En escritorio todos los pasos están siempre a la vista.
 - **El teclado no dispara animaciones** en el modo cocina ni al cambiar idioma o tema.
 - **Icono nuevo: la margarita de la escena 3D sobre el rosa de la paleta.** La descarga para uso sin conexión sube de 239 a 420 KB.
+- **La fase 5 se cierra tras un ciclo de revisión, no tres.** Lo pidió el usuario al ver la web publicada. Lo que queda está en `docs/estado.md`.

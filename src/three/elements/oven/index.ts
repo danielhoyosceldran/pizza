@@ -1,7 +1,7 @@
 import { Group, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, PlaneGeometry, type BufferGeometry, type DataTexture, type ShaderMaterial } from 'three';
 import { ENAMEL_SPECK } from '../../shared/enamel';
 import type { ElementModule, Quality, Theme } from '../../types';
-import { framing, lighting } from './camera';
+import { framing, lighting, traySlide } from './camera';
 import { clamp01, mix, pause, ramp } from './ease';
 import { createLight, createWear, type OvenLight } from './light';
 import { createCoil, createDeck, createEnamel, createHalo, createMetal, createSteam, createUniforms, setMaps, type OvenUniforms } from './materials';
@@ -79,7 +79,8 @@ export default function createOven(): ElementModule<OvenAct> {
       // The lower element first: its glow comes up around the tray before the grill takes over.
       const lower = clamp01((p - 0.2) / 0.36), grill = clamp01((p - 0.22) / 0.47);
       heat(grill ** 0.8, lower ** 0.8 * 0.94);
-      u.uFade.value.set(ramp(0, 0.08, p), ramp(0.9, 1, p));
+      // Upright, the ball is close behind: the oven stays until it comes.
+      u.uFade.value.set(ramp(0, 0.08, p), portrait ? ramp(0.93, 1.03, p) : ramp(0.9, 1, p));
       u.uStar.value = 1 - ramp(0.3, 0.58, p);
       u.uTrayFade.value = 1;
       base(1 - lit, 0);
@@ -91,19 +92,17 @@ export default function createOven(): ElementModule<OvenAct> {
       const away = mix(PARKED, 0.04, ramp(0.07, 0.24, p)) + 0.32 * ramp(0.72, 1, p);
       heat(0.93, 0.95);
       slide(away);
-      u.uTrayFade.value = ramp(0, 0.07, p);
       u.uHaze.value = 0.0014 * ramp(0.2, 0.3, p) * (1 - ramp(0.84, 0.9, p));
       u.uSteam.value = ramp(0.3, 0.6, p) * (1 - ramp(0.82, 0.95, p));
     },
     bake2(p) {
       const u = uniforms;
-      const away = mix(mix(mix(0.36, PARKED, ramp(0, 0.18, p)), COOKING, ramp(0.36, 0.5, p)), 1.2, ramp(0.9, 1, p));
+      const away = mix(mix(mix(0.36, PARKED, ramp(0, 0.18, p)), COOKING, ramp(0.36, 0.5, p)), 1.2, ramp(0.89, 0.93, p));
       const grill = ramp(0.46, 0.6, p);
       heat(mix(0.93, 1, grill) * (1 - 0.45 * ramp(0.88, 1, p)), mix(0.95, 0.6, grill));
       slide(away);
-      // At the end the camera is low: going back would not take the oven out of the picture, so it also rises.
-      u.uLift.value = LIFTED * ramp(0.92, 1, p);
-      u.uTrayFade.value = 1 - ramp(0.93, 1, p);
+      // At the end the camera is low: going back would not take the oven out of the picture, so it also rises, with its tray.
+      u.uLift.value = LIFTED * ramp(0.948, 1, p);
       u.uHaze.value = 0.0016 * ramp(0.5, 0.6, p) * (1 - ramp(0.86, 0.9, p));
       u.uSteam.value = 1.1 * ramp(0.55, 0.7, p) * (1 - ramp(0.86, 0.93, p));
     },
@@ -137,14 +136,17 @@ export default function createOven(): ElementModule<OvenAct> {
     const u = uniforms;
     u.uShift.value = u.uLift.value = u.uOut.value = 0;
     acts[act](progress);
-    u.uClear.value = portrait ? 1 : 0;
+    u.uSlide.value = traySlide(progress, act);
+    // It leaves whole. By then it is so far back that the tray hides everything that was cleared.
+    u.uClear.value = portrait && !(act === 'bake2' && progress > 0.9 && u.uShift.value < OUT * 1.12) ? 1 : 0;
     const dark = theme === 'dark' && act === 'preheat';
     u.uUsed.value = dark ? 0 : 1;
     u.uTray.value.set(theme === 'light' ? '#2b2a2a' : dark ? '#0b0b0d' : '#1b1a1a');
     body.position.set(0, u.uLift.value, u.uShift.value);
+    tray.position.set(0, u.uLift.value, u.uSlide.value);
     const parked = u.uShift.value <= OUT * PARKED + 1e-6 || u.uLift.value >= LIFTED;
     body.visible = !parked && u.uFade.value.x > 0 && u.uFade.value.y < 1;
-    tray.visible = u.uTrayFade.value > 0 && (body.visible || u.uOut.value > 0.5);
+    tray.visible = u.uTrayFade.value > 0 && (body.visible || u.uOut.value > 0.5) && u.uLift.value < LIFTED;
     halo.visible = u.uHeat.value.x > 0.35;
     steam.visible = u.uSteam.value > 0;
     live = body.visible && (u.uHaze.value > 0 || steam.visible);

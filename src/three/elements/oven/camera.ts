@@ -54,6 +54,14 @@ export function framing(p: number, act: OvenAct, viewport: Viewport): Framing {
   }
 }
 
+/** Where the tray is along z: 0 under the pizza. It slides in from behind to take it, once the text above has left its way, and goes back into the oven at the end. */
+export function traySlide(p: number, act: OvenAct): number {
+  if (act === 'bake1') return -0.62 * (1 - ramp(0.09, 0.17, p));
+  return act === 'bake2' ? -0.744 * ramp(0.922, 0.957, p) : 0;
+}
+/** How much of the pizza stands on the tray, 0..1. */
+export const onTray = (p: number, act: OvenAct): number => 1 - ramp(0.04, 0.33, -traySlide(p, act));
+
 /** Asked of `dough` itself, so the cut from `stretch` stays exact if its camera changes. */
 function overhead(viewport: Viewport): Shot {
   const { position, target, focal, anchor } = doughFraming(1, 'stretch', viewport, []);

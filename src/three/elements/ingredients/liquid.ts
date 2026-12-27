@@ -35,6 +35,8 @@ export class Liquids {
     uFlow: { value: [new Vector4(), new Vector4()] },
     /** Floor seen through the oil. The canvas only blends one alpha, so its tint has to be added. */
     uBack: { value: new Color() },
+    /** Its own colour, as light. A dark room lends it none, and it would turn green. */
+    uGold: { value: new Color() },
   };
 
   constructor(grain: DataTexture, quality: Quality) {
@@ -66,7 +68,7 @@ export class Liquids {
         vec3 objectNormal = cross(side - here, here - inward);
         objectNormal = rr > 0.02 && length(objectNormal) > 1e-14 ? normalize(objectNormal) : vec3(0.0, 1.0, 0.0);
         if (objectNormal.y < 0.0) objectNormal = -objectNormal;`), 'begin_vertex', 'vec3 transformed = here; vDisc = position.xy; vOil = 1.0 - position.z; vDeep = uPool[pid].w;');
-      let fragment = patch(shader.fragmentShader, 'common', '#include <common>\nuniform sampler2D uGrain; uniform vec3 uBack; varying vec2 vDisc; varying float vOil; varying float vDeep;');
+      let fragment = patch(shader.fragmentShader, 'common', '#include <common>\nuniform sampler2D uGrain; uniform vec3 uBack, uGold; varying vec2 vDisc; varying float vOil; varying float vDeep;');
       fragment = patch(fragment, 'color_fragment', 'diffuseColor.rgb = vec3(0.0);');
       shader.fragmentShader = patch(fragment, 'opaque_fragment', /* glsl */ `
         float r = length(vDisc);
@@ -92,7 +94,7 @@ export class Liquids {
           float least = left.b;
           float edge = smoothstep(0.62, 0.97, r);
           float gather = 0.105 + 0.05 * edge + edge * edge * (0.14 + 0.75 * max(lit, 0.0));
-          inner = uBack * (left - least) + vec3(0.80, 0.68, 0.08) * key * gather * smoothstep(0.0, 0.0008, deep);
+          inner = uBack * (left - least) + uGold * key * gather * smoothstep(0.0, 0.0008, deep);
           amount = 1.0 - least;
         }
         vec3 shine = totalSpecular;

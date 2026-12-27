@@ -16,7 +16,7 @@ export interface Shade {
 
 /** Right edge of the text in landscape, in % of the width without the margin, and top of the text in portrait, in % of the height. */
 const EDGE: Partial<Record<ActId, number>> = { ingredients: 38, preheat: 36, bake1: 36, bake2: 36, finish: 31, ideas: 38 };
-const LINE: Partial<Record<ActId, number>> = { hero: 38, ingredients: 38, ideas: 54 };
+const LINE: Partial<Record<ActId, number>> = { hero: 38, ingredients: 38, folds: 52, ideas: 54 };
 const MOODS: readonly Mood[] = ['ambient', 'cold', 'fire'];
 
 /** Pale flour or white dust fills the screen here, and a short fade would draw a panel on it. */
@@ -70,11 +70,14 @@ export function createShade(): Shade {
       const reach = (of: Partial<Record<ActId, number>>, usual: number): string => mix(of[act] ?? usual, of[next] ?? usual, ramp(0.88, 1, p)).toFixed(2);
       set('--edge', `${reach(EDGE, 40)}`);
       set('--line', `${reach(LINE, 50)}`);
-      set('--spread', mix(1, 1.8, root.dataset['theme'] === 'dark' ? cloud[act]?.(p) ?? 0 : 0).toFixed(3));
+      const dark = root.dataset['theme'] === 'dark';
+      // The dough of the folds comes down to the text: a long fade would eat its foot.
+      const short = act === 'folds' ? 0.5 * ramp(0, 0.06, p) * (1 - ramp(0.92, 1, p)) : 0;
+      set('--spread', (mix(1, 1.8, dark ? cloud[act]?.(p) ?? 0 : 0) - short).toFixed(3));
       const air = `rgb(${[0, 1, 2].map((i) => MOODS.reduce((sum, mood, k) => sum + weights[mood] * colors[k]![i]!, 0).toFixed(1)).join(' ')})`;
       if (last['background-color'] !== air) for (const text of crossed) text.style.setProperty('--air', air);
       set('background-color', air);
-      set('opacity', strength[root.dataset['theme'] === 'dark' ? 'dark' : 'light'](act, p, weights.fire, innerHeight > innerWidth).toFixed(3));
+      set('opacity', strength[dark ? 'dark' : 'light'](act, p, weights.fire, innerHeight > innerWidth).toFixed(3));
     },
   };
 }

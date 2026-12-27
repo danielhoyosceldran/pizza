@@ -1,6 +1,7 @@
 import { Color, Group, HalfFloatType, Mesh, WebGLRenderTarget, type Data3DTexture } from 'three';
 import { createContactShadow } from '../../shared/contactShadow';
 import { SECOND_BALL } from '../../shared/doughDisc';
+import { pause } from '../../shared/breathe';
 import { createDoughNoise, createDoughUniforms, type DoughUniforms } from '../../shared/doughMaterial';
 import type { ElementModule, Quality, StageContext, Theme, Viewport } from '../../types';
 import { BLISTERS, Body, createCells, LUMPS, RIPE_GAS, YOUNG_GAS } from './body';
@@ -221,7 +222,8 @@ export default function createDough(): DoughElement {
       body.uniforms.uBlister.value[6] = 0.0009 * relax;
       breath = 0.015 * ramp(0.25, 0.6, p) * (1 - ramp(0.92, 1, p));
       period = 6;
-      cap.pose(ramp(0.6, 0.85, p) * (1 - ramp(0.9, 1, p)), p > 0.88, body.uniforms.uDome.value);
+      // It covers the dough while the text that asks for it is read.
+      cap.pose(ramp(0.3, 0.5, p) * (1 - ramp(0.88, 1, p)), p > 0.86, body.uniforms.uDome.value);
     },
 
     folds(p) {
@@ -435,11 +437,15 @@ export default function createDough(): DoughElement {
       body = new Body(dough, cells, 'main', ctx.quality);
       root.add(body.mesh);
       // The driver compiles this in the background while the noise is generated here.
+      await pause();
       ctx.renderer.compile(root, ctx.camera, ctx.scene);
       dough.uDoughNoise.value = await createDoughNoise();
       second = new Body(dim, cells, 'small', ctx.quality);
+      await pause();
       strand = new Body(dough, cells, 'strand', ctx.quality);
+      await pause();
       lumps = new Body(dough, cells, 'lumps', ctx.quality);
+      await pause();
       const s = strand.uniforms;
       s.uPull.value = 1;
       strand.mesh.matrixAutoUpdate = false;
@@ -456,6 +462,7 @@ export default function createDough(): DoughElement {
       l.uGround.value = 0;
       body.prepare('disc');
       cap = new Cap(dough.uDoughNoise);
+      await pause();
       wet = createWetFloor(ctx.uniforms, dough.uDoughNoise);
       contact = createContactShadow(ctx.uniforms);
       contact2 = createContactShadow(ctx.uniforms);

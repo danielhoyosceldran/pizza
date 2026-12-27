@@ -1,6 +1,7 @@
 import { ClampToEdgeWrapping, DataTexture, DataUtils, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, RGBAFormat, UnsignedByteType } from 'three';
 import { doughDiscHeight } from '../../shared/doughDisc';
-import { clamp01, createNoise, mix, pause, ramp, randomFrom } from './ease';
+import { breathe } from '../../shared/breathe';
+import { clamp01, createNoise, mix, ramp, randomFrom } from './ease';
 import { BASIL, CHUNKS, lobes, OIL_RUNS, PEPPERONI, type Piece } from './layout';
 import { contactRadius, createRing } from './rim';
 
@@ -30,15 +31,6 @@ export interface Fields {
   rim: DataTexture;
   dispose(): void;
 }
-
-export const breathe = (): (() => Promise<void>) => {
-  let start = performance.now();
-  return async () => {
-    if (performance.now() - start < 9) return;
-    await pause();
-    start = performance.now();
-  };
-};
 
 /** A square map seen from above. */
 export function createMap(data: Uint16Array | Uint8Array, size: number): DataTexture {

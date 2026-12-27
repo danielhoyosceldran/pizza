@@ -55,7 +55,7 @@ function foldShot(progress: number, portrait: boolean, lifts: readonly number[])
   const lift = mix(lifts[round]!, lifts[Math.min(3, round + 1)]!, ramp(0.7, 1, t));
   const close = (0.4 - lift) / 0.18;
   return portrait
-    ? shot([0, 0.29, 1.2], [0, 0.06, 0], mix(88, 100, close), [0.04, mix(0.24, 0.34, close)])
+    ? shot([0, 0.29, 1.2], [0, 0.06, 0], mix(88, 100, close), [0.04, mix(0.31, 0.36, close)])
     : shot([0, 0.3, 1.2], [0, 0.075, 0], mix(85, 112, close), [0.42, mix(-0.22, -0.08, close)]);
 }
 
